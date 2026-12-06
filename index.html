@@ -1,0 +1,626 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>黏性流动 · 滞弹性与内耗 · 高温蠕变 · 超塑性</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<style>
+/* 布局:页头 + 8 个步骤;主画布(全宽);副画布 | 本步讲解(要点 + 推理链 + 试一试);控制;名词解释;原理与公式。 */
+:root{
+  --bg:#F1F1F5; --surface:#FFFFFF; --surface-2:#F5F5F9; --ink:#191A24; --muted:#5E6072; --line:#D8D9E3;
+  --accent:#4C3FB8; --accent-ink:#FFFFFF; --accent-soft:#E7E4FA;
+  --atom:#3B3D52; --pos:#E03131; --neg:#1C7ED6; --wave:#4C3FB8; --c1:#E8590C; --c2:#2B8A3E; --c3:#C2255C; --gap:#E03131;
+  --grid:rgba(25,26,36,.08); --tick:rgba(25,26,36,.45); --pill:rgba(255,255,255,.93); --canvas:#FBFBFD;
+  --f-ui:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Hiragino Sans GB","Microsoft YaHei","Noto Sans CJK SC",sans-serif;
+  --f-num:ui-monospace,"SF Mono","Cascadia Mono",Consolas,"Roboto Mono",Menlo,monospace;
+  --r:10px;
+}
+@media (prefers-color-scheme: dark){ :root:not([data-theme="light"]){
+  --bg:#0E0E14; --surface:#16161F; --surface-2:#1C1C27; --ink:#E6E6F0; --muted:#9A9CB2; --line:#2B2C3A;
+  --accent:#A89BFF; --accent-ink:#0E0E14; --accent-soft:#25213F;
+  --atom:#C9CBE0; --pos:#FF6B6B; --neg:#74C0FC; --wave:#A89BFF; --c1:#FFA94D; --c2:#69DB7C; --c3:#F783AC; --gap:#FF6B6B;
+  --grid:rgba(230,230,240,.07); --tick:rgba(230,230,240,.45); --pill:rgba(22,22,31,.93); --canvas:#12121A;
+  color-scheme:dark;
+}}
+:root[data-theme="dark"]{
+  --bg:#0E0E14; --surface:#16161F; --surface-2:#1C1C27; --ink:#E6E6F0; --muted:#9A9CB2; --line:#2B2C3A;
+  --accent:#A89BFF; --accent-ink:#0E0E14; --accent-soft:#25213F;
+  --atom:#C9CBE0; --pos:#FF6B6B; --neg:#74C0FC; --wave:#A89BFF; --c1:#FFA94D; --c2:#69DB7C; --c3:#F783AC; --gap:#FF6B6B;
+  --grid:rgba(230,230,240,.07); --tick:rgba(230,230,240,.45); --pill:rgba(22,22,31,.93); --canvas:#12121A;
+  color-scheme:dark;
+}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+html,body{background:var(--bg);color:var(--ink);margin:0}
+body{font-family:var(--f-ui);font-size:15px;line-height:1.6}
+.wrap{max-width:1320px;margin:0 auto;padding-block:20px 48px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));display:flex;flex-direction:column;gap:16px}
+header{display:flex;flex-direction:column;gap:10px}
+.eyebrow{font-size:12px;letter-spacing:.14em;color:var(--muted);margin:0 0 4px}
+h1{font-size:clamp(24px,3.2vw,34px);line-height:1.15;margin:0;font-weight:750}
+.lede{margin:6px 0 0;color:var(--muted);max-width:86ch}
+.tabs{display:flex;flex-wrap:wrap;gap:8px}
+.tab{font:inherit;font-size:14px;border:1px solid var(--line);background:var(--surface);color:var(--ink);border-radius:8px;padding:7px 12px 6px;cursor:pointer;display:flex;flex-direction:column;align-items:flex-start;line-height:1.25}
+.tab small{font-size:11.5px;color:var(--muted)}
+.tab:hover{border-color:var(--accent)}
+.tab[aria-pressed="true"]{background:var(--accent-soft);border-color:var(--accent)}
+button:focus-visible,input:focus-visible,summary:focus-visible,canvas:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.panel{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);overflow:hidden;min-width:0;display:flex;flex-direction:column}
+.panel-head{display:flex;justify-content:space-between;align-items:baseline;gap:6px 12px;padding:10px 14px 8px;flex-wrap:wrap}
+.panel-head b{font-size:14px;font-weight:650}
+.panel-head span{font-size:12px;color:var(--muted)}
+.cv{position:relative;width:100%;background:var(--canvas)}
+.cv canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+#aBox{aspect-ratio:2.5/1;min-height:240px}
+#bBox{aspect-ratio:1.3/1}
+.pair{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.05fr);gap:16px}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);padding:14px 16px 16px;min-width:0;display:flex;flex-direction:column;gap:10px}
+.card h2{font-size:13px;margin:0;color:var(--muted);font-weight:600;letter-spacing:.06em}
+.lesson h3{margin:0;font-size:17px}
+.lesson p{margin:0;font-size:14.5px}
+.lesson ul,.lesson ol{margin:0;padding-left:20px;font-size:14px}
+.lesson li+li{margin-top:3px}
+.chain{border-left:3px solid var(--accent);padding:6px 0 6px 12px;display:flex;flex-direction:column;gap:6px;font-size:14px}
+.chain .q{font-family:"Times New Roman",Times,serif;font-size:16px;background:var(--surface-2);border:1px solid var(--line);border-radius:6px;padding:4px 8px;overflow-x:auto;white-space:nowrap}
+.chain .q small{font-family:var(--f-ui);font-size:12px;color:var(--muted);margin-left:8px}
+.try{background:var(--accent-soft);border-radius:8px;padding:8px 12px;font-size:14px}
+.try b{color:var(--accent)}
+.ctl{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:10px 20px;align-items:end}
+.field{display:grid;grid-template-columns:1fr auto;gap:2px 8px;align-items:center}
+.field label{font-size:13.5px}
+.field output{font-family:var(--f-num);font-size:13px;font-weight:600}
+.field input[type=range]{grid-column:1/-1;width:100%;accent-color:var(--accent);margin:0}
+.btns{display:flex;flex-wrap:wrap;gap:8px}
+.btn{font:inherit;font-size:14px;border-radius:8px;padding:7px 12px;border:1px solid var(--line);background:var(--surface-2);color:var(--ink);cursor:pointer}
+.btn:hover{border-color:var(--accent)}
+.btn.primary{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+.read{font-family:var(--f-num);font-size:13.5px;background:var(--surface-2);border:1px solid var(--line);border-radius:8px;padding:8px 12px;white-space:pre-wrap}
+.term{border-bottom:1.5px dotted var(--accent);cursor:help}
+.tip{position:fixed;z-index:50;max-width:min(340px,calc(100vw - 24px));background:var(--surface);color:var(--ink);border:1px solid var(--accent);border-radius:8px;padding:9px 11px;font-size:13.5px;line-height:1.55;box-shadow:0 6px 24px rgba(0,0,0,.18)}
+.tip b{color:var(--accent)}
+.gloss{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:10px}
+.gloss div{border:1px solid var(--line);border-radius:8px;padding:9px 12px;background:var(--surface-2);font-size:13.5px}
+.gloss div b{display:block;color:var(--accent);margin-bottom:2px}
+details.theory{background:var(--surface);border:1px solid var(--line);border-radius:var(--r)}
+details.theory>summary{cursor:pointer;padding:14px 16px;font-weight:650;list-style:none;display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+details.theory>summary::-webkit-details-marker{display:none}
+details.theory>summary::before{content:"";width:8px;height:8px;border-right:2px solid var(--muted);border-bottom:2px solid var(--muted);transform:rotate(-45deg);transition:transform .15s}
+details.theory[open]>summary::before{transform:rotate(45deg)}
+details.theory>summary span{font-weight:400;color:var(--muted);font-size:13px}
+.tb{padding:0 16px 20px;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px 32px}
+.tb h3{font-size:15px;margin:0 0 6px}
+.tb p{margin:0 0 8px}
+.eq{font-family:"Times New Roman",Times,serif;font-size:17px;background:var(--surface-2);border:1px solid var(--line);border-radius:8px;padding:8px 12px;margin:6px 0 10px;overflow-x:auto;white-space:nowrap}
+@media (max-width:900px){.pair,.tb{grid-template-columns:minmax(0,1fr)} #aBox{aspect-ratio:1.6/1} .tab{flex:1 1 calc(50% - 8px)}}
+</style>
+</head>
+<body>
+<style>
+.ctab{border-collapse:collapse;font-size:12.5px;width:100%;margin:6px 0}
+.ctab th,.ctab td{border:1px solid var(--line);padding:2px 6px;text-align:center}
+.ctab th{background:var(--surface-2);color:var(--muted);font-weight:600}
+</style>
+
+<div class="wrap">
+  <header>
+    <div>
+      <p class="eyebrow">无机材料物理性能 · 关振铎 第1章 1.4 玻璃相黏性流动 · 1.5 高温蠕变 · 1.6 超塑性 · 整合田莳 7.7–7.8 滞弹性与内耗 · 交互演示</p>
+      <h1>高温下的变形:黏性流动、滞弹性、蠕变与超塑性</h1>
+      <p class="lede">室温下陶瓷几乎只有弹性形变;一旦温度升高,晶界玻璃相开始<b>黏性流动</b>,原子开始扩散,变形就随时间慢慢发展——这是同一类“时间相关的变形”。本页从牛顿黏性和绝对速率理论出发,用弹簧–黏壶的<b>标准线性固体</b>讲清蠕变、弛豫、内耗,再看蠕变曲线的四个阶段、各种蠕变机理的指数(m、p、n),最后用一个颈缩模拟说明为什么细晶材料能<b>超塑性</b>。</p>
+    </div>
+    <div class="tabs" role="group" aria-label="步骤" id="tabs"></div>
+  </header>
+
+  <section class="panel">
+    <div class="panel-head"><b id="aTitle"></b><span id="aSub"></span></div>
+    <div class="cv" id="aBox"><canvas id="cvA"></canvas></div>
+  </section>
+
+  <section class="pair">
+    <div class="panel">
+      <div class="panel-head"><b id="bTitle"></b><span id="bSub"></span></div>
+      <div class="cv" id="bBox"><canvas id="cvB"></canvas></div>
+    </div>
+    <div class="card lesson" id="lesson"></div>
+  </section>
+
+  <section class="card">
+    <h2>控制</h2>
+    <div class="ctl" id="ctl"></div>
+    <div class="btns" id="btns"></div>
+    <div class="read" id="read" hidden></div>
+  </section>
+
+  <section class="card">
+    <h2>名词解释(正文里带虚线下划线的词可以点开)</h2>
+    <div class="gloss" id="gloss"></div>
+  </section>
+
+  <details class="theory">
+    <summary>本页公式汇总<span>黏性流动 · 滞弹性 · 蠕变 · 超塑性</span></summary>
+    <div class="tb">
+      <section><h3>黏性流动</h3><div class="eq">牛顿定律 τ = η dv/dy(η 单位 Pa·s)
+绝对速率理论:η = τ e^{E/kT} / [2ν₀ sinh(τV₀/2kT)]
+小应力:η = (kT/ν₀V₀) exp(E/kT)(与 τ 无关)
+退火点 η ≈ 10^12.4 Pa·s,软化点 η ≈ 10^6.6 Pa·s</div></section>
+      <section><h3>标准线性固体</h3><div class="eq">σ + τε σ̇ = M_R(ε + τσ ε̇),M_R = E₂,M_U = E₁ + E₂
+τε = η/E₁(恒应变,应力弛豫),τσ = η(E₁+E₂)/(E₁E₂)(恒应力,蠕变)
+蠕变 ε(t) = ε∞ − (ε∞ − ε₀)e^{−t/τσ},ε∞ = σ₀/M_R
+弛豫 σ(t) = σ∞ + (σ₀ − σ∞)e^{−t/τε},σ∞ = M_R ε₀</div></section>
+      <section><h3>内耗</h3><div class="eq">Q⁻¹ = ΔW/(2πW) = sinφ ≈ tanφ ≈ φ
+复模量 M(ω) = M_R(1 + iωτσ)/(1 + iωτε)
+弛豫峰:Q⁻¹ = (Δ/2)·sech(ln ωτ),ωτ = 1 时极大,τ = √(τστε)
+τ = τ₀ exp(H/kT) → ln(ω₂/ω₁) = (H/k)(1/T₁ − 1/T₂)
+δ = ln(Aₙ/Aₙ₊₁),Q⁻¹ = δ/π</div></section>
+      <section><h3>蠕变</h3><div class="eq">ε̇ = A (DGb/kT)(b/d)^p (σ/G)^n,D = D₀exp(−Q/RT)
+晶格蠕变 p = 0(n = 3–4.5);Nabarro–Herring p = 2,n = 1
+Coble p = 3,n = 1;牛顿晶界相滑移 p = 1,n = 1
+第一阶段 ε̇ = A t^{−n′}:n′ = 1 → ε = A ln t;n′ = 2/3 → ε ∝ t^{1/3}
+稳态 ε̇ = B,B = K σ^n(式 1.45)</div></section>
+      <section><h3>超塑性</h3><div class="eq">ε̇ = A D₀exp(−Q/RT)·(Gb/kT)(b/d)^p(σ/G)^n
+σ = K ε̇^m,m = 1/n(应变速率敏感指数)
+细晶 + 高 m → 颈缩被抑制,伸长可达 800%</div></section>
+    </div>
+  </details>
+</div>
+
+<script>
+(() => {
+'use strict';
+const $ = id => document.getElementById(id);
+const TAU = Math.PI * 2, PI = Math.PI;
+const GL = {
+  '黏性流动': '高温下玻璃或晶界玻璃相在剪应力作用下的流动,剪应力与速度梯度成正比。',
+  '牛顿液体': '剪应力与应变速率成正比的流体,τ = η dv/dy;大多数氧化物熔体和玻璃近似如此。',
+  '黏度': 'η,牛顿定律中的比例系数,单位 Pa·s(1 Pa·s = 10 P)。',
+  '绝对速率理论': '把流动看成速率过程:分子越过势垒 E 从一个平衡位置跳到另一个,跳跃速率 ∝ exp(−E/kT)。',
+  '流动体积': 'V₀ = λ₂λ₃λ,与分子体积相当;τV₀ 是剪应力对一次跳跃做的功的量级。',
+  '退火点': '玻璃黏度约 10^12.4 Pa·s 的温度,在此温度下内应力可在数分钟内消除。',
+  '软化点': '黏度约 10^6.6 Pa·s 的温度(利特尔顿软化点)。',
+  '自由体积': '液体体积中超出紧密堆积所需的部分;自由体积多则黏度小。',
+  '黏弹性': '材料在较小应力下同时表现出弹性和黏性。聚合物差不多都有。',
+  '滞弹性': '无机固体和金属中与时间有关的弹性:应变的产生与消除需要有限时间,但最终完全可恢复。',
+  '蠕变': '恒定应力下应变随时间增加。',
+  '弛豫': '恒定应变下应力随时间减小(应力松弛)。',
+  '标准线性固体': '“麦克斯韦单元(弹簧 E₁ + 黏壶 η 串联)再与弹簧 E₂ 并联”的力学模型,描述滞弹性。',
+  '弛豫模量': 'M_R:变形足够慢、弛豫完全后测得的模量(= E₂)。',
+  '未弛豫模量': 'M_U:变形很快、来不及弛豫时测得的模量(= E₁ + E₂),M_U > M_R。',
+  '蠕变时间': 'τσ:恒应力下应变弛豫时间;t = τσ 时应变与终值的差降为初始差的 1/e。',
+  '弛豫时间': 'τε:恒应变下应力弛豫时间;t = τε 时应力与终值的差降为初始差的 1/e。',
+  '模量亏损': 'ΔM = M_U − M_R,滞弹性使模量降低的量(也叫 ΔE 效应参量)。',
+  '内耗': '固体振动时,由于内部原因机械能转变为热的现象,也叫阻尼。以 Q⁻¹ 表示。',
+  '内耗峰': 'Q⁻¹ 随频率或温度变化出现的极大值,弛豫型内耗在 ωτ = 1 处。',
+  '滞后回线': '应力–应变在一个循环中形成的闭合曲线,面积 = 一周损耗的能量 ΔW。',
+  '斯诺克峰': '含 C、N 的 α-Fe 中,间隙原子在应力感生有序下来回跳动引起的弛豫型内耗峰,1 Hz 下在室温附近。',
+  '应力感生有序': '外加应力使间隙原子占据不同位置的能量出现差异而重新分布的现象。',
+  '稳态蠕变': '蠕变第二阶段,蠕变速率几乎保持不变。',
+  '晶格蠕变': '发生在晶粒内部:位错滑移蠕变(长程应力场)或点缺陷扩散蠕变(短程应力场)。',
+  '晶界蠕变': '晶界相黏滞流动或晶界滑移引起的蠕变。',
+  'Nabarro-Herring 蠕变': '扩散主要经晶粒内部:点缺陷扩散使晶粒沿拉应力方向伸长、变细,引起晶界滑移协调。ε̇ ∝ d⁻²。',
+  'Coble 蠕变': '扩散主要经晶界:受拉晶界与受压晶界之间的空位浓度差引起空位迁移。ε̇ ∝ d⁻³。',
+  '应力指数': 'n,稳态蠕变速率 ε̇ ∝ σⁿ 的指数;典型陶瓷 0.8–5。',
+  '蠕变断裂': '晶界滑移或位错运动在晶界薄弱点(尤其三交晶界)形成类裂纹,逐渐长大到临界尺寸后失稳扩展。',
+  '超塑性': '细晶无机材料在较高温度、缓慢加载下永久形变远大于常规极限的现象;分相变超塑性和微颗粒超塑性。',
+  '应变速率敏感指数': 'm = 1/n,σ = K ε̇^m;m 大则颈缩被抑制。',
+  '颈缩': '拉伸时试样某处截面先变小、应力局部升高、变形集中的现象。',
+  '润湿': '晶界玻璃相铺展在晶粒之间的程度;完全润湿(玻璃相穿入晶界)时抗蠕变最弱。'
+};
+$('gloss').innerHTML = Object.entries(GL).map(([k, v]) => `<div><b>${k}</b>${v}</div>`).join('');
+const tip = document.createElement('div'); tip.className = 'tip'; tip.hidden = true; document.body.appendChild(tip);
+let tipFor = null;
+function showTip(el) { const t = el.dataset.t; tip.innerHTML = `<b>${t}</b><br>${GL[t] || ''}`; tip.hidden = false; const r = el.getBoundingClientRect(); const tw = tip.offsetWidth, th = tip.offsetHeight; let x = Math.min(window.innerWidth - tw - 12, Math.max(12, r.left)); let y = r.bottom + 6; if (y + th > window.innerHeight - 8) y = r.top - th - 6; tip.style.left = x + 'px'; tip.style.top = y + 'px'; tipFor = el; }
+document.addEventListener('mouseover', e => { const el = e.target.closest('.term'); if (el) showTip(el); });
+document.addEventListener('mouseout', e => { const el = e.target.closest('.term'); if (el && tipFor === el) { tip.hidden = true; tipFor = null; } });
+document.addEventListener('click', e => { const el = e.target.closest('.term'); if (el) { if (tipFor === el && !tip.hidden) { tip.hidden = true; tipFor = null; } else showTip(el); } else if (!e.target.closest('.tip')) { tip.hidden = true; tipFor = null; } });
+
+const T = (w, l) => `<span class="term" data-t="${w}">${l || w}</span>`;
+/* ================= 画布工具 ================= */
+let C = {};
+const VARS = ['bg','surface','surface-2','ink','muted','line','accent','atom','pos','neg','wave','c1','c2','c3','gap','grid','tick','pill','canvas','f-ui','f-num'];
+function readColors() { const cs = getComputedStyle(document.documentElement); VARS.forEach(v => C[v] = cs.getPropertyValue('--' + v).trim()); }
+const cvs = {}; let dpr = 1;
+function setup(id) { const c = $(id); cvs[id] = { c, g: c.getContext('2d'), w: 0, h: 0 }; new ResizeObserver(() => { const r = c.getBoundingClientRect(); dpr = Math.min(devicePixelRatio || 1, 2); Object.assign(cvs[id], { w: r.width, h: r.height }); c.width = Math.round(r.width * dpr); c.height = Math.round(r.height * dpr); }).observe(c.parentElement); }
+['cvA', 'cvB'].forEach(setup);
+function begin(id) { const o = cvs[id]; o.g.setTransform(dpr, 0, 0, dpr, 0, 0); o.g.clearRect(0, 0, o.w, o.h); return o; }
+function arrow(g, x1, y1, x2, y2, col, lw = 2.2) {
+  const L = Math.hypot(x2 - x1, y2 - y1); if (L < 3) return;
+  const a = Math.atan2(y2 - y1, x2 - x1), hs = Math.min(9, L * .45);
+  g.strokeStyle = col; g.fillStyle = col; g.lineWidth = lw;
+  g.beginPath(); g.moveTo(x1, y1); g.lineTo(x2 - Math.cos(a) * hs * .8, y2 - Math.sin(a) * hs * .8); g.stroke();
+  g.beginPath(); g.moveTo(x2, y2); g.lineTo(x2 - Math.cos(a - .45) * hs, y2 - Math.sin(a - .45) * hs); g.lineTo(x2 - Math.cos(a + .45) * hs, y2 - Math.sin(a + .45) * hs); g.closePath(); g.fill();
+}
+function pill(g, txt, x, y, col, align = 'center', size = 12) {
+  g.font = `600 ${size}px ${C['f-ui']}`; const tw = g.measureText(txt).width + 10, h = size + 7;
+  const x0 = align === 'center' ? x - tw / 2 : align === 'right' ? x - tw : x;
+  g.fillStyle = C.pill; g.beginPath(); g.roundRect ? g.roundRect(x0, y - h / 2, tw, h, 4) : g.rect(x0, y - h / 2, tw, h); g.fill();
+  g.fillStyle = col; g.textAlign = 'left'; g.textBaseline = 'middle'; g.fillText(txt, x0 + 5, y + .5);
+}
+function txt(g, s, x, y, col, size = 12, align = 'center', base = 'middle', weight = 500) { g.font = `${weight} ${size}px ${C['f-ui']}`; g.fillStyle = col; g.textAlign = align; g.textBaseline = base; g.fillText(s, x, y); }
+function niceStep(raw) { const p = Math.pow(10, Math.floor(Math.log10(raw))); const f = raw / p; return (f < 1.5 ? 1 : f < 3 ? 2 : f < 7 ? 5 : 10) * p; }
+// 通用坐标系
+function axes(g, W, H, o) {
+  const { x0, x1, y0, y1, L = 46, R = 14, T = 14, B = 30, xl = '', yl = '', xt = null } = o;
+  const pw = W - L - R, ph = H - T - B, X = x => L + (x - x0) / (x1 - x0) * pw, Y = y => T + ph - (y - y0) / (y1 - y0) * ph;
+  g.strokeStyle = C.grid; g.lineWidth = 1; g.font = `10.5px ${C['f-num']}`; g.fillStyle = C.muted;
+  const ys = niceStep((y1 - y0) / 5); g.textAlign = 'right'; g.textBaseline = 'middle';
+  for (let y = Math.ceil(y0 / ys) * ys; y <= y1 + 1e-9; y += ys) { g.beginPath(); g.moveTo(L, Y(y)); g.lineTo(L + pw, Y(y)); g.stroke(); g.fillText(+y.toFixed(2) + '', L - 5, Y(y)); }
+  g.textAlign = 'center'; g.textBaseline = 'top';
+  if (xt) xt.forEach(([v, s]) => { g.beginPath(); g.moveTo(X(v), T); g.lineTo(X(v), T + ph); g.stroke(); g.fillText(s, X(v), T + ph + 5); });
+  else { const xs = niceStep((x1 - x0) / 6); for (let x = Math.ceil(x0 / xs) * xs; x <= x1 + 1e-9; x += xs) { g.beginPath(); g.moveTo(X(x), T); g.lineTo(X(x), T + ph); g.stroke(); g.fillText(+x.toFixed(2) + '', X(x), T + ph + 5); } }
+  g.strokeStyle = C.tick; g.beginPath(); g.moveTo(L, T); g.lineTo(L, T + ph); g.lineTo(L + pw, T + ph); g.stroke();
+  g.fillStyle = C.muted; g.font = `11px ${C['f-ui']}`; g.textAlign = 'left'; g.textBaseline = 'top'; g.fillText(yl, L + 5, T + 2);
+  g.textAlign = 'right'; g.textBaseline = 'bottom'; g.fillText(xl, L + pw - 4, T + ph - 3);
+  return { X, Y, L, T, pw, ph };
+}
+function curve(g, fn, a, b, X, Y, col, lw = 2, dash = [], n = 300) { g.strokeStyle = col; g.lineWidth = lw; g.setLineDash(dash); g.beginPath(); for (let i = 0; i <= n; i++) { const x = a + (b - a) * i / n, y = fn(x); i ? g.lineTo(X(x), Y(y)) : g.moveTo(X(x), Y(y)); } g.stroke(); g.setLineDash([]); }
+
+
+const P = { t: 0, eta1: 6, ph1: 0, TT: 1000, E2e: 2, ts: 100, mode4: 0, k1: 2, k2: 1, et: 2, tt4: 0, lw: 0, dl: 0.5, rr: 1, vT: 0, f2r: 3, Hh: 0.8, cold: 1, sig7: 50, T7: 1500, n7: 1, nn7: 3, T8: 1600, d8: 5, s8: 30, sel9: 0, m10: 0.3, d10: 1, go10: 0, ex10: 0, tp: 0.4 };
+const KB = 8.617e-5;
+const clamp = (x, a, b) => Math.max(a, Math.min(b, x));
+const f1 = v => (+v).toFixed(1), f2 = v => (+v).toFixed(2), f3 = v => (+v).toFixed(3);
+const g0 = document.createElement('canvas').getContext('2d');
+function alpha(col, a) { g0.fillStyle = col; const c = g0.fillStyle; if (c[0] === '#') { const n = parseInt(c.slice(1), 16); return `rgba(${n >> 16 & 255},${n >> 8 & 255},${n & 255},${a})`; } return c.replace(/rgba?\(([^)]*)\)/, (m, s) => `rgba(${s.split(',').slice(0, 3).join(',')},${a})`); }
+function dot(g, x, y, r, col) { g.fillStyle = col; g.beginPath(); g.arc(x, y, r, 0, TAU); g.fill(); }
+function ln(g, x1, y1, x2, y2, col, lw = 1.5, dash = []) { g.strokeStyle = col; g.lineWidth = lw; g.setLineDash(dash); g.beginPath(); g.moveTo(x1, y1); g.lineTo(x2, y2); g.stroke(); g.setLineDash([]); }
+function poly(g, pts, col, lw = 1.5, close = false, fill = null, dash = []) { if (!pts.length) return; g.beginPath(); pts.forEach((p, i) => i ? g.lineTo(p[0], p[1]) : g.moveTo(p[0], p[1])); if (close) g.closePath(); if (fill) { g.fillStyle = fill; g.fill(); } if (col) { g.strokeStyle = col; g.lineWidth = lw; g.setLineDash(dash); g.stroke(); g.setLineDash([]); } }
+function spring(g, x1, y, x2, col, n = 8, amp = 8) { const pts = [[x1, y]]; for (let i = 0; i < n * 2; i++) pts.push([x1 + (x2 - x1) * (i + 0.5) / (n * 2), y + (i % 2 ? amp : -amp)]); pts.push([x2, y]); poly(g, pts, col, 2); }
+function dashpot(g, x1, y, x2, col, pist) { const w = x2 - x1, bx = x1 + w * 0.15, bw = w * 0.5; ln(g, x1, y, bx + bw * pist, y, col, 2); g.strokeStyle = col; g.lineWidth = 2; g.strokeRect(bx, y - 10, bw, 20); ln(g, bx + bw * pist, y - 7, bx + bw * pist, y + 7, col, 3); ln(g, bx + bw, y, x2, y, col, 2); }
+const STEPS = [];
+
+/* ===================== ① 牛顿黏性 ===================== */
+const fmtEta = v => v <= 4 ? (10 ** v).toPrecision(2) + ' Pa·s' : '10^' + v + ' Pa·s';
+STEPS.push({ tab: ['① 牛顿黏性', 'τ = η dv/dy'], aT: '两板之间的液体层:上板被拉动,各层速度线性分布', aS: '粒子 = 液层中的示踪点;红箭头 = 剪应力;液体有黏度 → 剪应力与速度梯度成正比', bT: '施加剪应力后再撤去:固体(弹性)与液体(黏性)的不同响应', bS: '蓝 = 弹性固体 γ = τ/G;红 = 牛顿液体 γ̇ = τ/η',
+  ctl: [['eta1', '黏度 lg η / (Pa·s)', 0, 12, 0.5, v => fmtEta(+v)], ['ph1', '板速 u / (相对)', 0.2, 3, 0.1, f1]],
+  btn: [['重新加载', () => { P.t1 = 0; }]],
+  lesson() { const eta = 10 ** P.eta1, tau = eta * P.ph1 * 1e-3 / 1e-3;
+    return `<h3>① ${T('黏性流动')}与牛顿定律(1.4)</h3>
+<p>高温下玻璃、以及无机材料中的晶界玻璃相在剪应力作用下会发生不同程度的${T('黏性流动')}。特点是<b>剪应力与速度梯度成正比</b>:</p>
+<div class="eq">τ = η · dv/dy  (1.31)   η = ${T('黏度')}(黏性系数),单位 Pa·s</div>
+<p>符合牛顿定律的叫${T('牛顿液体')},应力与应变率成直线比例关系;大多数情况下氧化物流体可看成牛顿液体。对照第 1 页的胡克定律:</p>
+<table class="ctab"><tr><th></th><th>弹性固体</th><th>牛顿液体</th></tr><tr><td>本构</td><td>τ = Gγ</td><td>τ = ηγ̇</td></tr><tr><td>恒 τ 下</td><td>γ = τ/G(立刻达到,不再变)</td><td>γ = τt/η(一直线性增长)</td></tr><tr><td>撤去 τ</td><td>γ 立刻回到 0</td><td>γ 保持不变(永久形变)</td></tr><tr><td>能量</td><td>储存</td><td>耗散为热</td></tr></table>
+<p>右图把两者放在同一个加载–卸载程序下对比;下一步的“标准线性固体”就是把弹簧与黏壶拼起来描述介于两者之间的行为。</p>
+<div class="eq">当前 η = ${fmtEta(P.eta1)}:相同速度梯度下,η 越大需要的剪应力越大;η = 10^12.4 Pa·s 已是玻璃的“退火点”水平,基本不流动。</div>`; },
+  tick(dt) { this.ph = (this.ph || 0) + dt * P.ph1; this.t1 = (this.t1 || 0) + dt; if (this.t1 > 8) this.t1 = 0; },
+  drawA(o) { const g = o.g, W = o.w, H = o.h, x0 = 50, x1 = W - 50, yb = H * 0.82, yt = H * 0.18, u = P.ph1, ph = this.ph || 0;
+    g.fillStyle = alpha(C.muted, 0.3); g.fillRect(x0 - 10, yb, x1 - x0 + 20, 8); g.fillStyle = alpha(C.accent, 0.5); g.fillRect(x0 - 10 + ((ph * 14) % 20), yt - 10, x1 - x0 + 20, 10);
+    arrow(g, x1 - 60, yt - 18, x1 - 10, yt - 18, C.accent, 2.4); txt(g, '上板 u', x1 - 70, yt - 18, C.accent, 12, 'right');
+    txt(g, '固定板', x0, yb + 20, C.muted, 12, 'left');
+    for (let r = 0; r < 6; r++) { const y = yb - (yb - yt) * (r + 0.5) / 6, v = u * (r + 0.5) / 6; arrow(g, x0 - 36, y, x0 - 36 + 30 * v / 3 + 2, y, alpha(C.c2, 0.9), 1.6);
+      for (let k = 0; k < 9; k++) { const x = x0 + (x1 - x0) * ((k + 0.5) / 9 + (ph * v * 0.06)) % (x1 - x0); dot(g, x0 + (((k + 0.5) / 9 * (x1 - x0) + ph * v * 14) % (x1 - x0)), y, 4, alpha(C.c2, 0.85)); } }
+    ln(g, x0 - 36, yb, x0 - 36 + 30 * u / 3 + 2, yt, C.muted, 1, [3, 3]);
+    const tau = 10 ** P.eta1 * u * 0.01; arrow(g, W / 2 - 60, yt - 16, W / 2 + 60, yt - 16, C.gap, 3); txt(g, `τ = η·(u/h) ∝ ${(10 ** P.eta1 * u).toExponential(1)}(相对)`, W / 2, yt - 30, C.gap, 13, 'center', 'middle', 700); },
+  drawB(o) { const g = o.g, W = o.w, H = o.h, ax = axes(g, W, H, { x0: 0, x1: 8, y0: 0, y1: 1.1, xl: '时间(相对)', yl: '剪切应变 γ(相对)' }), t1 = 3, tr = this.t1 || 0;
+    const sol = t => t < t1 ? 0.4 : 0, liq = t => t < t1 ? 0.4 * t / t1 * Math.min(1, 1 / (P.eta1 / 6 + 0.1)) * 1.3 : 0.4 * Math.min(1, 1 / (P.eta1 / 6 + 0.1)) * 1.3;
+    curve(g, sol, 0, 8, ax.X, ax.Y, alpha(C.c2, 0.3), 2, [], 400); curve(g, liq, 0, 8, ax.X, ax.Y, alpha(C.accent, 0.3), 2, [], 400);
+    curve(g, sol, 0, tr, ax.X, ax.Y, C.c2, 3, [], 400); curve(g, liq, 0, tr, ax.X, ax.Y, C.accent, 3, [], 400);
+    ln(g, ax.X(t1), ax.Y(0), ax.X(t1), ax.Y(1.1), C.muted, 1, [4, 3]); txt(g, '撤去 τ', ax.X(t1) + 4, ax.Y(1.05), C.muted, 11, 'left');
+    txt(g, '弹性固体:立刻恢复', ax.X(5), ax.Y(0.06), C.c2, 12, 'left', 'middle', 700); txt(g, '牛顿液体:永久形变', ax.X(5), ax.Y(liq(8)) - 10, C.accent, 12, 'left', 'middle', 700); }
+});
+
+/* ===================== ② 绝对速率理论 ===================== */
+const V0 = 1e-28, NU0 = 1e13;
+function etaOf(E, Tk, tau) { const kT = 1.380649e-23 * Tk, ex = E * 1.602e-19 / kT, x = tau * 1e6 * V0 / (2 * kT); return tau < 1e-9 ? kT * Math.exp(ex) / (NU0 * V0) : tau * 1e6 * Math.exp(ex) / (2 * NU0 * Math.sinh(x)); }
+STEPS.push({ tab: ['② 绝对速率理论', '势垒 E · sinh'], aT: '分子跳过势垒:无应力对称,有剪应力时沿流动方向势垒降低', aS: '实线 = 有剪应力的势能曲线;虚线 = 无剪应力;红箭头 = 净向右的跳跃', bT: '黏度随剪应力和温度的变化', bS: '小应力:η 与 τ 无关(牛顿);大应力:η 随 τ 增大而下降(非牛顿)',
+  ctl: [['E2e', '势垒 E / eV', 1, 3, 0.05, f2], ['TT', '温度 T / K', 800, 2000, 20, v => v + ' K'], ['ts', '剪应力 τ / MPa', 0, 1000, 10, v => v + ' MPa']],
+  lesson() { const kT = KB * P.TT, x = P.ts * 1e6 * V0 / (2 * 1.380649e-23 * P.TT), eta = etaOf(P.E2e, P.TT, P.ts), eta0 = etaOf(P.E2e, P.TT, 0);
+    return `<h3>② 黏性流动的绝对速率理论(1.4.1)</h3>
+<p>出发点:液体流动是一个<b>速率过程</b>——一层液体相对邻层流动时,分子要从一个平衡位置越过势垒 E 跳到另一个(图 1.14)。${T('绝对速率理论')}给出单位时间的跳跃频率 ν₀exp(−E/kT)。</p>
+<div class="chain"><div><b>无剪应力</b>:势能曲线对称,向左、向右跳的概率一样,净位移 = 0。</div>
+<div><b>有剪应力 τ</b>:剪应力在一次跳跃(距离 λ/2)中做功 ≈ τ·V₀/2(${T('流动体积')} V₀ = λ₂λ₃λ):顺着流动方向的势垒降低 τV₀/2,逆向的升高 τV₀/2。净跳跃速率之差:
+<div class="eq">ν₊ − ν₋ = ν₀e^{−E/kT}[e^{τV₀/2kT} − e^{−τV₀/2kT}] = 2ν₀e^{−E/kT} sinh(τV₀/2kT)</div></div></div>
+<p>每次跳跃位移 λ,相邻层速度差 Δv = λ(ν₊ − ν₋);速度梯度 dv/dy = Δv/λ₁(λ₁ ≈ λ),由牛顿定律 η = τ/(dv/dy):</p>
+<div class="eq">η = τ·e^{E/kT} / [2ν₀ sinh(τV₀/2kT)]  (1.34)
+τV₀ ≪ 2kT 时 sinh x ≈ x:η = (kT/ν₀V₀)·exp(E/kT)  (1.35)</div>
+<p>结论:<b>小应力下黏度与应力无关</b>(牛顿液体),<b>η 随温度指数下降</b>(斜率给出激活能 E);应力很大时 η 随 τ 增大而下降,偏离牛顿定律。</p>
+<div class="eq">当前:E = ${f2(P.E2e)} eV,kT = ${f3(kT)} eV,τV₀/2kT = ${f2(x)}
+η = ${eta.toExponential(2)} Pa·s(小应力极限 η₀ = ${eta0.toExponential(2)} Pa·s)</div>
+<p>(V₀ = 0.1 nm³,ν₀ = 10¹³ s⁻¹ 只是本页取的典型值。)把 T 拉低,lg η 几乎线性升高——这就是图 1.15 中玻璃黏度随温度急剧变化的根源。</p>`; },
+  drawA(o) { const g = o.g, W = o.w, H = o.h, E = P.E2e, kT = KB * P.TT, f = P.ts * 1e6 * V0 / 1.602e-19 * 0.5, ax = axes(g, W, H, { x0: 0, x1: 3, y0: -0.9 * E, y1: 1.3 * E, xl: '沿流动方向的位置(各 λ)', yl: '势能 / eV' });
+    const U0 = x => E / 2 * (1 - Math.cos(TAU * x)), U1 = x => U0(x) - 2 * f * x;
+    curve(g, U0, 0, 3, ax.X, ax.Y, C.muted, 1.6, [5, 4]); curve(g, x => U0(x) - f * 2 * x, 0, 3, ax.X, ax.Y, C.accent, 2.6);
+    const eq = [0, 1, 2]; txt(g, `E = ${f2(E)} eV`, ax.X(1.5), ax.Y(E) - 10, C.muted, 12, 'center', 'middle', 700);
+    const rp = Math.exp(-(E - f) / kT), rm = Math.exp(-(E + f) / kT), s = clamp(Math.log10(Math.max(rp, 1e-30) / Math.max(rm, 1e-30)) / 3, 0, 1);
+    arrow(g, ax.X(1.1), ax.Y(U0(1.5) - 2 * f * 1.5) - 28, ax.X(1.1) + 20 + 70 * Math.max(0.05, Math.min(1, f / kT * 0.5)), ax.Y(U0(1.5) - 2 * f * 1.5) - 28, C.gap, 3);
+    arrow(g, ax.X(1.9), ax.Y(U0(1.5) - 2 * f * 1.5) - 28, ax.X(1.9) - 20 - 70 * Math.max(0.05, Math.min(1, f / kT * 0.5)) * Math.exp(-2 * f / kT), ax.Y(U0(1.5) - 2 * f * 1.5) - 28, alpha(C.gap, 0.5), 1.6);
+    txt(g, `右/左跳跃比 = e^{τV₀/kT} = ${Math.exp(2 * f / kT) < 1e6 ? f1(Math.exp(2 * f / kT)) : '很大'}`, W - 10, 16, C.gap, 12, 'right', 'middle', 700); },
+  drawB(o) { const g = o.g, W = o.w, H = o.h, hw = W * 0.5, E = P.E2e;
+    g.save(); let ax = axes(g, hw, H, { x0: 0, x1: 1000, y0: 0, y1: 1.1, xl: '剪应力 τ / MPa', yl: 'η / η₀', L: 40 });
+    curve(g, t => etaOf(E, P.TT, t) / etaOf(E, P.TT, 0), 1, 1000, ax.X, ax.Y, C.accent, 2.4, [], 200); dot(g, ax.X(P.ts), ax.Y(etaOf(E, P.TT, P.ts) / etaOf(E, P.TT, 0)), 5, C.gap);
+    txt(g, '牛顿区(平)', ax.X(30), ax.Y(0.95), C.muted, 11, 'left'); g.restore();
+    g.save(); g.translate(hw, 0); ax = axes(g, W - hw, H, { x0: 0.5, x1: 1.25, y0: 0, y1: 16, xl: '1000/T', yl: 'lg η / (Pa·s)', L: 40 });
+    [[1.5, C.c3], [2.0, C.accent], [2.5, C.c2]].forEach(([e, col]) => curve(g, x => Math.log10(Math.max(1e-30, etaOf(e, 1000 / x, 0))), 0.5, 1.25, ax.X, ax.Y, col, e === P.E2e ? 3 : 1.4));
+    curve(g, x => Math.log10(Math.max(1e-30, etaOf(E, 1000 / x, 0))), 0.5, 1.25, ax.X, ax.Y, C.ink, 1, [3, 3]);
+    dot(g, ax.X(1000 / P.TT), ax.Y(Math.log10(Math.max(1e-30, etaOf(E, P.TT, P.ts)))), 5, C.gap); txt(g, '直线斜率 → E(1.5 / 2.0 / 2.5 eV)', ax.X(0.52), ax.Y(15), C.muted, 11, 'left'); g.restore(); }
+});
+
+/* ===================== ③ 影响黏度的因素 ===================== */
+const VFT = T => -2.5 + 4600 / (T - 260), invVFT = lg => 260 + 4600 / (lg + 2.5);
+STEPS.push({ tab: ['③ 黏度的影响因素', '温度 · 时间 · 组成'], aT: '', aS: '', bT: '工艺温度点(钠钙硅酸盐玻璃)', bS: '图 1.15 的黏度–温度关系用 VFT 公式拟合示意',
+  ctl: [['vT', '因素', 0, 2, 1, v => ['温度', '时间(玻璃转变区)', '组成(改性离子)'][v]], ['TT', '温度 T / ℃', 500, 1500, 10, v => v + ' ℃'], ['dl', '改性氧化物 / mol%', 0, 5, 0.1, v => f1(v) + ' mol%']],
+  lesson() { const Tc = P.TT, lg = VFT(Tc), Ta = invVFT(12.4), Ts = invVFT(6.6), hh = 1e-6, sl = (VFT(1 / (1 / (Tc + 273.15) + hh) - 273.15) - lg) / hh;
+    return `<h3>③ 影响黏度的因素(1.4.2)</h3>
+<div class="chain"><div><b>温度</b>:一般温度升高黏度下降(图 1.15)。熔化阶段黏度约 5–50 Pa·s,加工阶段 10³–10⁷ Pa·s,退火阶段 10^11.5–10^12.5 Pa·s;玻璃加工的操作温度就取所要求黏度对应的温度。${T('退火点')}(η ≈ 10^12.4 Pa·s)和${T('软化点')}(η ≈ 10^6.6 Pa·s)是最常用的两个温度。若以 lgη 对 1/T 作图,黏度–温度近似为直线,斜率给出黏性流动激活能 E:
+<div class="eq">η = η₀ exp(E/kT) ⇒ lg η = a + (E/2.303k)(1/T)</div>实际玻璃略有弯曲,这里用 VFT 公式作示意拟合,并在当前点作切线读“局部激活能”。</div>
+<div><b>时间</b>:在玻璃转变区内,黏度与时间有关(图 1.16,486.7 ℃)。从高温冷却到退火点的试样,η 随时间<b>增加</b>(结构向平衡收缩,${T('自由体积')}减小);预先在退火点以下恒温处理的试样,η 随时间<b>降低</b>,但达到恒定的时间大大缩短。</div>
+<div><b>组成</b>:改性阳离子(Li₂O、K₂O、BaO 等)加入使网络中出现较弱的 Si–O 键,在任何温度下都使黏度降低:1600 ℃ 熔融石英加入 2.5 mol% K₂O,黏度降低 4 个数量级(图 1.17)。</div></div>
+<div class="eq">当前 T = ${Tc} ℃:lg η = ${f2(lg)}(η = ${(10 ** lg).toExponential(1)} Pa·s)
+退火点 ≈ ${Math.round(Ta)} ℃,软化点 ≈ ${Math.round(Ts)} ℃(本拟合曲线)
+局部激活能 E = R·ln10·d(lgη)/d(1/T) ≈ ${f1(sl * 2.303 * 8.314 / 1000)} kJ/mol(随温度变化,说明 η–T 并非严格直线)</div>`; },
+  drawA(o) { const g = o.g, W = o.w, H = o.h, v = P.vT; this.aT = ['玻璃黏度随温度的变化(lg η–T)', '玻璃黏度随时间的变化(486.7 ℃,示意)', '改性氧化物对熔融石英黏度的影响(示意)'][v]; $('aTitle').textContent = this.aT; $('aSub').textContent = '';
+    if (v === 0) { const ax = axes(g, W, H, { x0: 400, x1: 1500, y0: 0, y1: 16, xl: 'T / ℃', yl: 'lg η / (Pa·s)' });
+      curve(g, VFT, 400 + 1, 1500, ax.X, ax.Y, C.accent, 2.6, [], 200); [[12.4, '退火点'], [6.6, '软化点'], [4, '加工范围'], [1.5, '熔化']].forEach(([lg, n]) => { ln(g, ax.X(400), ax.Y(lg), ax.X(invVFT(lg)), ax.Y(lg), C.muted, 1, [3, 3]); dot(g, ax.X(invVFT(lg)), ax.Y(lg), 4, C.c2); txt(g, `${n} ${Math.round(invVFT(lg))} ℃`, ax.X(invVFT(lg)) + 8, ax.Y(lg) - 8, C.c2, 11.5, 'left', 'middle', 700); });
+      const T0 = P.TT, lg = VFT(T0), d = 20, sl = (VFT(T0 + d) - VFT(T0 - d)) / (2 * d); dot(g, ax.X(T0), ax.Y(lg), 6, C.gap); ln(g, ax.X(T0 - 150), ax.Y(lg - 150 * sl), ax.X(T0 + 150), ax.Y(lg + 150 * sl), C.gap, 1.6, [5, 3]); }
+    else if (v === 1) { const ax = axes(g, W, H, { x0: 0, x1: 2000, y0: 13.5, y1: 15.5, xl: 't / min', yl: 'lg η' });
+      curve(g, t => 14.0 + 1.1 * (1 - Math.exp(-t / 700)), 0, 2000, ax.X, ax.Y, C.accent, 2.6); curve(g, t => 15.0 - 0.45 * (1 - Math.exp(-t / 150)), 0, 2000, ax.X, ax.Y, C.c2, 2.6);
+      txt(g, '新拉制的玻璃(从高温冷到退火点):η 随时间增加', ax.X(2000) - 8, ax.Y(14.9), C.accent, 12, 'right', 'middle', 700); txt(g, '预先在 477.8 ℃ 恒温 46 h:η 降低,很快恒定', ax.X(2000) - 8, ax.Y(14.45), C.c2, 12, 'right', 'middle', 700); }
+    else { const ax = axes(g, W, H, { x0: 0, x1: 5, y0: 2, y1: 9, xl: '金属氧化物 / mol%', yl: 'lg η' });
+      [['K₂O(1600 ℃)', 4 / (1 - Math.exp(-2.5 / 1.2)), 1.2, C.accent], ['Li₂O(1400 ℃)', 3.5 / (1 - Math.exp(-2.5 / 1.5)), 1.5, C.c2], ['BaO(1700 ℃)', 2.5 / (1 - Math.exp(-2.5 / 2.0)), 2.0, C.c3]].forEach(([n, A, k, col]) => { curve(g, x => 9 - A * (1 - Math.exp(-x / k)), 0, 5, ax.X, ax.Y, col, 2.4); txt(g, n, ax.X(5) - 6, ax.Y(9 - A * (1 - Math.exp(-5 / k))) - 10, col, 12, 'right', 'middle', 700); });
+      ln(g, ax.X(P.dl), ax.Y(2), ax.X(P.dl), ax.Y(9), C.gap, 1.4, [4, 3]); pill(g, `K₂O ${f1(P.dl)} mol% → lg η 降 ${f2(4 / (1 - Math.exp(-2.5 / 1.2)) * (1 - Math.exp(-P.dl / 1.2)))}`, W / 2, 20, C.gap, 'center', 12); } },
+  drawB(o) { const g = o.g, W = o.w, H = o.h, rows = [['熔化阶段', 1.5], ['加工阶段', 4], ['软化点', 6.6], ['退火点', 12.4]], ax = axes(g, W, H, { x0: 0, x1: 4, y0: 0, y1: 1400, xl: '', yl: 'T / ℃' });
+    rows.forEach(([n, lg], i) => { const T0 = invVFT(lg), x = ax.X(i + 0.5); g.fillStyle = alpha(C.c2, 0.7); g.fillRect(x - 24, ax.Y(T0), 48, ax.Y(0) - ax.Y(T0)); txt(g, `${Math.round(T0)}`, x, ax.Y(T0) - 8, C.ink, 12, 'center', 'bottom', 700); txt(g, n, x, ax.Y(0) + 14, C.ink, 12, 'center', 'middle', 700); txt(g, `lgη≈${lg}`, x, ax.Y(T0) + 14, '#fff', 11, 'center', 'middle', 600); }); }
+});
+
+/* ===================== ④ 标准线性固体 ===================== */
+function sls() { const E1 = P.k1, E2 = P.k2, eta = P.et, ts = eta * (E1 + E2) / (E1 * E2), te = eta / E1; return { E1, E2, eta, ts, te, MU: E1 + E2, MR: E2 }; }
+function slsState(t) { const s = sls(), m = P.mode4; if (m === 0) { const sig0 = 1, e0 = sig0 / s.MU, einf = sig0 / s.MR, t1 = 3 * s.ts, ld = (tt) => einf - (einf - e0) * Math.exp(-tt / s.ts); let e, sg; if (t < t1) { e = ld(t); sg = sig0; } else { e = (ld(t1) - e0) * Math.exp(-(t - t1) / s.ts); sg = 0; } return { e, sg, t1, tend: 7 * s.ts, e0, einf }; }
+  const e0 = 1, t1 = 4 * s.te; const sg0 = s.MU * e0, sginf = s.MR * e0; return { e: e0, sg: sginf + (sg0 - sginf) * Math.exp(-t / s.te), t1, tend: 5 * s.te, e0, einf: sginf, sg0 }; }
+STEPS.push({ tab: ['④ 标准线性固体', '蠕变 · 弛豫 · 模量亏损'], aT: '力学模型:黏壶 η + 弹簧 E₁ 串联,再与弹簧 E₂ 并联(图 1.19a)', aS: '弹簧伸长 = 弹性应变;活塞位置 = 黏性应变', bT: '', bS: '',
+  ctl: [['mode4', '实验', 0, 1, 1, v => v ? '恒应变:应力弛豫' : '恒应力:蠕变与回复'], ['k1', '弹簧 E₁', 0.5, 5, 0.1, f1], ['k2', '弹簧 E₂', 0.3, 3, 0.1, f1], ['et', '黏壶 η', 0.5, 8, 0.1, f1]],
+  btn: [['重新开始', () => { P.tt4 = 0; }]],
+  lesson() { const s = sls(); return `<h3>④ 滞弹性与标准线性固体(1.5.1,田莳 7.7.1–7.7.2)</h3>
+<p>实际固体的弹性应变的产生与消除也需要有限时间。无机固体和金属中这种与时间有关的弹性叫${T('滞弹性')};聚合物的${T('黏弹性')}可视为严重发展的滞弹性。高温下含玻璃相的材料,弹性模量不再是常数,而是随时间降低。</p>
+<p>用弹簧(胡克)和黏壶(牛顿)组合建模。图 1.19(a):弹簧 E₁ 与黏壶 η 串联后,再与弹簧 E₂ 并联——${T('标准线性固体')}。</p>
+<div class="chain"><div><b>推导</b>:总应力 σ = σ₁ + σ₂(并联);总应变 ε = ε弹₁ + ε黏(串联)= ε弹₂。σ₂ = E₂ε,串联支路应力 σ₁ = E₁ε弹₁ = ηε̇黏。ε̇黏 = ε̇ − ε̇弹₁ = ε̇ − σ̇₁/E₁;代入得 σ₁ + (η/E₁)σ̇₁ = ηε̇。再把 σ₁ = σ − E₂ε 代入整理:
+<div class="eq">σ + τε σ̇ = E₂(ε + τσ ε̇)  (1.39)
+τε = η/E₁(应力弛豫时间),τσ = η(E₁+E₂)/(E₁E₂)(蠕变时间)</div></div></div>
+<div class="chain"><div><b>恒应力 σ₀(蠕变)</b>:σ̇ = 0 → τσ ε̇ + ε = σ₀/E₂,瞬时 ε₀ = σ₀/(E₁+E₂)(黏壶来不及动,两个弹簧同时受力)。解:ε(t) = ε∞ − (ε∞ − ε₀)e^{−t/τσ},ε∞ = σ₀/E₂。卸载后瞬时回弹 ε₀,剩余部分按 e^{−t/τσ} 慢慢回复(弹性后效、应变弛豫)。</div>
+<div><b>恒应变 ε₀(弛豫)</b>:ε̇ = 0 → σ + τε σ̇ = E₂ε₀,σ₀ = (E₁+E₂)ε₀。解:σ(t) = σ∞ + (σ₀ − σ∞)e^{−t/τε},σ∞ = E₂ε₀。</div></div>
+<p>t = τ 时,距终值的差降为初始差的 1/e,所以 τ 反映弛豫过程进行的快慢。</p>
+<div class="eq">快速加载(t ≪ τ):${T('未弛豫模量')} M_U = E₁ + E₂ = ${f1(s.MU)};缓慢加载(t ≫ τ):${T('弛豫模量')} M_R = E₂ = ${f1(s.MR)}
+实测的动态模量 M_U > E > M_R;${T('模量亏损')} ΔM = M_U − M_R = ${f1(s.MU - s.MR)}(M_U/M_R = τσ/τε = ${f2(s.ts / s.te)})
+τε = ${f2(s.te)},τσ = ${f2(s.ts)}(${T('弛豫时间')} / ${T('蠕变时间')})</div>
+<p>若 η → 0(或 τ → 0),M_U = M_R 不随时间变化,表现出真正的弹性。测量时间 ≪ τ 时测到的是 M_U,≫ τ 时是 M_R。田莳还指出:快速加载接近绝热、缓慢加载接近等温,所以等温模量总小于绝热模量。多晶陶瓷滞弹性弛豫的主要根源是晶界上的残余玻璃相,到玻璃相转变温度附近变得重要——和后面的高温蠕变同源。</p>`; },
+  tick(dt) { const s = sls(), st = slsState(0); P.tt4 += dt * st.tend / 8; if (P.tt4 > st.tend * 1.08) P.tt4 = 0; },
+  drawA(o) { const g = o.g, W = o.w, H = o.h, s = sls(), t = P.tt4, st = slsState(t), x0 = 60, L0 = (W - 200) * 0.7, y1 = H * 0.33, y2 = H * 0.68, sc = 0.5 * L0;
+    this.bT = P.mode4 ? '恒应变:应力弛豫 σ(t)' : '恒应力:蠕变与回复 ε(t)'; $('bTitle').textContent = this.bT;
+    ln(g, x0 - 20, y1 - 30, x0 - 20, y2 + 30, C.ink, 4); ln(g, x0 - 20, y1, x0, y1, C.ink, 2); ln(g, x0 - 20, y2, x0, y2, C.ink, 2);
+    let e, e1, ed; if (P.mode4 === 0) { e = st.e; const sg = st.sg; e1 = (sg - s.E2 * e) / s.E1; ed = e - e1; } else { e = 1; const sg = st.sg; e1 = (sg - s.E2 * e) / s.E1; ed = e - e1; }
+    const L = L0 * (1 + 0 * e), ext = k => k * sc * 0.55 / (P.mode4 ? 1 : 1);
+    const LB = L0 * 0.9 + ext(e); ln(g, x0 + LB, y1 - 30, x0 + LB, y2 + 30, C.ink, 4);
+    spring(g, x0, y2, x0 + LB, C.c3, 8, 9); txt(g, 'E₂(弹簧)', x0 + LB / 2, y2 + 26, C.c3, 12, 'center', 'middle', 700);
+    const wsp = L0 * 0.45 + ext(e1), wdp = L0 * 0.45 + ext(ed);
+    spring(g, x0, y1, x0 + wsp, C.c2, 6, 9); dashpot(g, x0 + wsp, y1, x0 + wsp + wdp, C.accent, clamp(0.5 + ed * 0.35, 0.05, 0.95)); txt(g, 'E₁', x0 + wsp / 2, y1 - 22, C.c2, 12, 'center', 'middle', 700); txt(g, 'η', x0 + wsp + wdp / 2, y1 - 22, C.accent, 12, 'center', 'middle', 700);
+    ln(g, x0 + wsp + wdp, y1, x0 + LB, y1, C.ink, 2);
+    arrow(g, x0 + LB + 4, (y1 + y2) / 2, x0 + LB + 4 + 20 + 30 * st.sg / (P.mode4 ? s.MU : 1), (y1 + y2) / 2, C.gap, 3);
+    const xr = W - 190; txt(g, `t = ${f2(t)}`, xr, 30, C.muted, 12, 'left', 'middle', 600); txt(g, `ε = ${f3(e)}`, xr, 60, C.c2, 14, 'left', 'middle', 700); txt(g, `σ = ${f3(st.sg)}`, xr, 90, C.gap, 14, 'left', 'middle', 700);
+    txt(g, `弹簧 E₁ 应变 ${f3(e1)}`, xr, 130, C.c2, 12, 'left'); txt(g, `黏壶应变 ${f3(ed)}`, xr, 152, C.accent, 12, 'left'); },
+  drawB(o) { const g = o.g, W = o.w, H = o.h, s = sls(), m = P.mode4, st = slsState(0), tend = st.tend;
+    const fn = m === 0 ? t => slsState(t).e : t => slsState(t).sg, ymax = m === 0 ? st.einf * 1.15 : st.sg0 * 1.15;
+    const ax = axes(g, W, H, { x0: 0, x1: tend, y0: 0, y1: ymax, xl: 't', yl: m === 0 ? 'ε(σ₀ = 1)' : 'σ(ε₀ = 1)' });
+    curve(g, fn, 0, tend, ax.X, ax.Y, alpha(C.accent, 0.3), 2, [], 400); curve(g, fn, 0, Math.min(P.tt4, tend), ax.X, ax.Y, C.accent, 3, [], 400); dot(g, ax.X(Math.min(P.tt4, tend)), ax.Y(fn(Math.min(P.tt4, tend))), 5, C.gap);
+    if (m === 0) { ln(g, ax.X(0), ax.Y(st.einf), ax.X(tend), ax.Y(st.einf), C.c2, 1.2, [5, 3]); txt(g, 'ε∞ = σ₀/M_R', ax.X(tend), ax.Y(st.einf) - 9, C.c2, 11, 'right'); ln(g, ax.X(0), ax.Y(st.e0), ax.X(tend * 0.3), ax.Y(st.e0), C.c3, 1.2, [5, 3]); txt(g, 'ε₀ = σ₀/M_U', ax.X(tend * 0.3) + 4, ax.Y(st.e0), C.c3, 11, 'left'); ln(g, ax.X(st.t1), ax.Y(0), ax.X(st.t1), ax.Y(ymax), C.muted, 1, [3, 3]); txt(g, '卸载', ax.X(st.t1) + 4, ax.Y(ymax) + 10, C.muted, 11, 'left'); }
+    else { ln(g, ax.X(0), ax.Y(st.sg0), ax.X(tend), ax.Y(st.sg0), C.c3, 1.2, [5, 3]); txt(g, 'σ₀ = M_U ε₀', ax.X(tend), ax.Y(st.sg0) - 9, C.c3, 11, 'right'); ln(g, ax.X(0), ax.Y(st.einf), ax.X(tend), ax.Y(st.einf), C.c2, 1.2, [5, 3]); txt(g, 'σ∞ = M_R ε₀', ax.X(tend), ax.Y(st.einf) - 9, C.c2, 11, 'right'); ln(g, ax.X(s.te), ax.Y(0), ax.X(s.te), ax.Y(fn(s.te)), C.muted, 1, [3, 3]); txt(g, 'τε', ax.X(s.te), ax.Y(0) - 8, C.muted, 11); } }
+});
+
+/* ===================== ⑤ 内耗:滞后回线 ===================== */
+function cmod(lw) { const s = sls(), w = 10 ** lw / Math.sqrt(s.ts * s.te), a = 1 + w * s.ts * w * s.te, re = (1 + w * w * s.ts * s.te) * s.MR / (1 + (w * s.te) ** 2), im = s.MR * w * (s.ts - s.te) / (1 + (w * s.te) ** 2); return { M: Math.hypot(re, im), re, im, phi: Math.atan2(im, re), w }; }
+STEPS.push({ tab: ['⑤ 内耗 · 滞后回线', 'Q⁻¹ = ΔW/2πW'], aT: '正弦应力下的应力–应变回线(椭圆)', aS: '蓝点 = 应力,红点 = 应变(落后 φ);椭圆面积 = 一周损耗的能量 ΔW', bT: '弛豫型内耗峰与动态模量(横轴 lg ωτ)', bS: 'Q⁻¹ 在 ωτ = 1 处有极大值;动态模量由 M_R 过渡到 M_U',
+  ctl: [['f2r', '频率:lg ωτ(ω 为角频率,τ = √(τστε))', -2, 2, 0.05, v => f2(v)], ['k1', '弹簧 E₁', 0.5, 5, 0.1, f1], ['k2', '弹簧 E₂', 0.3, 3, 0.1, f1], ['et', '黏壶 η', 0.5, 8, 0.1, f1]],
+  lesson() { const s = sls(), c = cmod(P.f2r), Q = Math.tan(c.phi), Dl = (s.MU - s.MR) / Math.sqrt(s.MU * s.MR);
+    return `<h3>⑤ 内耗(阻尼)(田莳 7.7.3–7.7.4)</h3>
+<p>一个自由振动的固体即使完全隔离,机械能也会因内部原因转变为热,振动逐渐停止——这叫${T('内耗')}(阻尼)。理想弹性体应力与应变完全同相,一个循环不耗能;<b>只有发生非弹性应变时才有内耗</b>。用能量定义:</p>
+<div class="eq">Q⁻¹ = ΔW / (2πW)(ΔW = 一周损耗的能量,W = 振动能)</div>
+<p>设 σ = σ₀ sin ωt,滞弹性使应变落后 φ:ε = ε₀ sin(ωt − φ)。在 σ–ε 平面上是一个椭圆(${T('滞后回线')}),面积就是一周耗能:</p>
+<div class="eq">ΔW = ∮σ dε = π σ₀ ε₀ sin φ,W = ½σ₀ε₀ ⇒ Q⁻¹ = sin φ ≈ tan φ ≈ φ(φ 小)</div>
+<p>把应变拆成与应力同相和落后 90° 的两个分量:同相分量产生${T('模量亏损')},落后分量产生内耗;写成复模量 M* = M′ + iM″,Q⁻¹ = tan φ = M″/M′。</p>
+<h3>标准线性固体的弛豫型内耗</h3>
+<p>设 σ = σ₀e^{iωt},代入 (1.39) 得复模量:</p>
+<div class="eq">M*(ω) = M_R (1 + iωτσ)/(1 + iωτε) ⇒ Q⁻¹ = tanφ = ω(τσ − τε)/(1 + ω²τστε)
+令 τ = √(τστε),Δ = (M_U − M_R)/√(M_U M_R)(弛豫强度):Q⁻¹ = Δ·ωτ/(1 + ω²τ²)</div>
+<p>Q⁻¹ 是 ωτ 的对称函数(对 lgωτ 对称),<b>ωτ = 1 时极大 Q⁻¹ = Δ/2</b>——这就是${T('内耗峰')}。三种情形:</p>
+<div class="chain"><div>ω → ∞(振动周期 ≪ τ):一周内来不及弛豫,接近完全弹性体,Q⁻¹ → 0,M → M_U。</div><div>ω → 0(周期 ≫ τ):每一瞬时应变都接近平衡值,Q⁻¹ → 0,M → M_R。</div><div>ωτ ~ 1:应变跟不上应力,椭圆最“胖”,内耗最大。</div></div>
+<div class="eq">当前 lg ωτ = ${f2(P.f2r)}:φ = ${f3(c.phi)} rad,Q⁻¹ = tanφ = ${f3(Q)};Δ = ${f3(Dl)},峰值 Δ/2 = ${f3(Dl / 2)}
+M(ω) = ${f2(c.M)}(M_R = ${f1(s.MR)},M_U = ${f1(s.MU)})</div>`; },
+  tick(dt) { this.ph5 = (this.ph5 || 0) + dt * 2.2; },
+  drawA(o) { const g = o.g, W = o.w, H = o.h, c = cmod(P.f2r), th = this.ph5 || 0, ax = axes(g, W, H, { x0: -1.3, x1: 1.3, y0: -1.3, y1: 1.3, xl: '应变 ε / ε₀', yl: '应力 σ / σ₀' }), phi = c.phi;
+    const pts = []; for (let i = 0; i <= 120; i++) { const a = TAU * i / 120; pts.push([ax.X(Math.sin(a - phi)), ax.Y(Math.sin(a))]); } poly(g, pts, C.accent, 2.2, true, alpha(C.accent, 0.12));
+    const x = Math.sin(th - phi), y = Math.sin(th); for (let k = 1; k < 24; k++) { const a = th - k * 0.05; dot(g, ax.X(Math.sin(a - phi)), ax.Y(Math.sin(a)), 2.2, alpha(C.gap, 0.35 * (1 - k / 24))); }
+    dot(g, ax.X(x), ax.Y(y), 6, C.gap);
+    const A = Math.PI * Math.sin(phi); txt(g, `面积 = π sinφ = ${f3(A)}(= ΔW/σ₀ε₀)`, ax.X(-1.25), ax.Y(1.18), C.accent, 13, 'left', 'middle', 700); ln(g, ax.X(-1.3), ax.Y(0), ax.X(1.3), ax.Y(0), C.line, 1); ln(g, ax.X(0), ax.Y(-1.3), ax.X(0), ax.Y(1.3), C.line, 1); },
+  drawB(o) { const g = o.g, W = o.w, H = o.h, s = sls(), c = cmod(P.f2r), ax = axes(g, W, H, { x0: -2.5, x1: 2.5, y0: 0, y1: 1.1, xl: 'lg ωτ', yl: 'Q⁻¹ / Q⁻¹max' }), Q = x => Math.tan(cmod(x).phi), qm = Math.max(1e-9, Q(0));
+    curve(g, x => Q(x) / qm, -2.5, 2.5, ax.X, ax.Y, C.accent, 2.6); const M = x => (cmod(x).M - s.MR) / (s.MU - s.MR);
+    curve(g, M, -2.5, 2.5, ax.X, ax.Y, C.c2, 2.2, [6, 3]); txt(g, 'Q⁻¹(峰)', ax.X(-0.1), ax.Y(1.02), C.accent, 12, 'right', 'middle', 700); txt(g, '(M − M_R)/(M_U − M_R)', ax.X(2.45), ax.Y(0.92), C.c2, 12, 'right', 'middle', 700);
+    dot(g, ax.X(P.f2r), ax.Y(Q(P.f2r) / qm), 6, C.gap); dot(g, ax.X(P.f2r), ax.Y(M(P.f2r)), 5, C.gap); ln(g, ax.X(0), ax.Y(0), ax.X(0), ax.Y(1.1), C.muted, 1, [3, 3]); }
+});
+
+/* ===================== ⑥ 内耗的测量与机制 ===================== */
+function tpeak(H, w) { return H / (KB * Math.log(1 / (w * 1e-15))); }
+function qT(T, H, w, D) { const x = Math.log(w * 1e-15) + H / (KB * T); return D / 2 / Math.cosh(x); }
+STEPS.push({ tab: ['⑥ 内耗的测量与机制', '改温度 = 改频率 · KGL'], aT: '弛豫内耗峰随温度:两个频率下的峰位置 → 激活能', aS: 'τ = τ₀exp(H/kT),τ₀ = 10⁻¹⁵ s;频率高 → 峰向高温移动', bT: '位错内耗:阻尼共振(与振幅无关)+ 脱钉滞后(与振幅有关)', bS: 'δ = δ_I + δ_H(振幅);冷加工越多位错越多,内耗越大',
+  ctl: [['Hh', '激活能 H / eV', 0.4, 2, 0.02, f2], ['rr', '两个频率之比 ω₂/ω₁', 2, 100, 1, v => '×' + v], ['cold', '冷加工量(位错密度)', 0.2, 3, 0.1, f1]],
+  lesson() { const w1 = 6.28, w2 = w1 * P.rr, T1 = tpeak(P.Hh, w1), T2 = tpeak(P.Hh, w2), Hc = KB * Math.log(P.rr) / (1 / T1 - 1 / T2);
+    return `<h3>⑥ 内耗的测量与产生机制(田莳 7.7.4–7.8)</h3>
+<h3>改变温度 = 改变频率</h3>
+<p>改变频率测内耗在技术上困难。若弛豫通过原子扩散进行,τ = τ₀exp(H/kT);Q⁻¹ 只依赖 ωτ,所以固定频率改变温度,也能扫出同样的峰(图 7.30 的弛豫谱)。峰顶满足 ω₁τ(T₁) = ω₂τ(T₂) = 1:</p>
+<div class="eq">ln(ω₂/ω₁) = (H/k)(1/T₁ − 1/T₂) ⇒ H = k ln(ω₂/ω₁)/(1/T₁ − 1/T₂)</div>
+<div class="eq">当前:ω₁ = 6.28 s⁻¹(1 Hz)峰在 ${Math.round(T1)} K,ω₂ = ${(w2).toFixed(0)} s⁻¹ 峰在 ${Math.round(T2)} K → 由两个峰温反算 H = ${f3(Hc)} eV(滑块 H = ${f2(P.Hh)} eV ✓)</div>
+<h3>内耗的几种量度(可互相换算)</h3>
+<div class="chain"><div>对数减缩量 δ = ln(Aₙ/Aₙ₊₁),Q⁻¹ = δ/π(能量 ∝ 振幅²)。</div><div>共振峰宽:Q⁻¹ = Δf₀.₇/f₀ = Δf₀.₅/(√3 f₀)(振幅降到最大值的 1/√2 或 1/2 处的峰宽)。</div><div>超声衰减:A(x) = A₀e^{−αx},α = ln(A₁/A₂)/(x₂−x₁),Q⁻¹ = αλ/π。</div><div>阻尼系数(高阻尼合金):ψ = ΔW/W = 2πQ⁻¹ ≈ 2δ;ψ ≥ 40% 时 ψ = 1 − e^{−2δ}。</div></div>
+<h3>内耗产生的机制(7.8)</h3>
+<div class="chain"><div><b>点阵原子有序(${T('斯诺克峰')})</b>:α-Fe 中 C、N 间隙原子在拉应力下从 (½,0,0) 跳到 (0,0,½) 位置(${T('应力感生有序')}),应变落后于应力。频率太高跳不过去,太低完全弛豫,都无内耗;1 Hz 下室温附近出现峰。H ≈ 0.8 eV 时峰温约 300 K(本页滑块可验证)。</div>
+<div><b>位错</b>:对冷加工敏感是识别位错内耗的标志。Koehler–Granato–Lücke(K-G-L)模型:位错被强钉(网节点、沉淀)与弱钉(杂质、空位)钉扎;小应力下弱钉间位错段像弦一样“弓出”往复运动,克服阻尼,产生与振幅无关、与频率有关的 δ_I(阻尼共振型);应力增大到脱钉应力时发生雪崩式脱钉,卸载再钉扎,形成静滞后回线,产生与振幅有关而与频率无关的 δ_H。</div>
+<div><b>晶界</b>:葛庭燧用 1 Hz 测退火纯铝多晶,在 280 ℃ 附近出现很高的内耗峰,单晶无此峰,说明是晶界黏滞流动引起的能量损耗;同温度范围动态切变模量明显降低。这与本页第 ① 步晶界玻璃相的黏性是同一回事。共格界面(热弹马氏体孪晶界)也有内耗峰。</div>
+<div><b>磁弹性</b>:铁磁材料中磁致伸缩使磁性与力学性质耦合,与第 1 页的 ΔE 效应同源。</div></div>`; },
+  drawA(o) { const g = o.g, W = o.w, H = o.h, w1 = 6.28, w2 = w1 * P.rr, ax = axes(g, W, H, { x0: 100, x1: 1000, y0: 0, y1: 0.6, xl: 'T / K', yl: 'Q⁻¹' }), D = 1.0;
+    curve(g, T => qT(T, P.Hh, w1, D), 100, 1000, ax.X, ax.Y, C.accent, 2.6, [], 300); curve(g, T => qT(T, P.Hh, w2, D), 100, 1000, ax.X, ax.Y, C.c2, 2.6, [], 300);
+    [[w1, C.accent, 'ω₁'], [w2, C.c2, 'ω₂']].forEach(([w, col, n]) => { const T = tpeak(P.Hh, w); if (T < 1000) { ln(g, ax.X(T), ax.Y(0), ax.X(T), ax.Y(0.5), col, 1, [4, 3]); txt(g, `${n}:${Math.round(T)} K`, ax.X(T), ax.Y(0.5) - 8, col, 12, 'center', 'middle', 700); } }); },
+  drawB(o) { const g = o.g, W = o.w, H = o.h, c = P.cold, ax = axes(g, W, H, { x0: 0, x1: 6, y0: 0, y1: 0.5, xl: '应变振幅(相对)', yl: '内耗 δ' });
+    const dI = 0.05 * c, dH = x => c * 0.35 * (1 / Math.max(x, 0.05)) * Math.exp(-2 / Math.max(x, 0.05)) * 2.2;
+    curve(g, x => dI + dH(x), 0.05, 6, ax.X, ax.Y, C.accent, 2.6); ln(g, ax.X(0), ax.Y(dI), ax.X(6), ax.Y(dI), C.c2, 1.6, [6, 3]); txt(g, 'δ_I 背景(与振幅无关)', ax.X(5.9), ax.Y(dI) - 10, C.c2, 12, 'right', 'middle', 700);
+    txt(g, 'δ_H 脱钉(与振幅有关,与频率无关)', ax.X(5.9), ax.Y(dI + dH(5.9)) - 12, C.accent, 12, 'right', 'middle', 700);
+    const xs = ax.X(1.0), ys = ax.Y(0.45) , L = 70; ln(g, xs, ys, xs + L, ys, C.ink, 1.5); dot(g, xs, ys, 4, C.ink); dot(g, xs + L, ys, 4, C.ink); const bow = 14 * Math.sin((this.ph6 = (this.ph6 || 0) + 0.04)); const pts = []; for (let i = 0; i <= 20; i++) pts.push([xs + L * i / 20, ys - bow * Math.sin(PI * i / 20)]); poly(g, pts, C.gap, 2.4); txt(g, '位错弦弓出', xs + L / 2, ys + 16, C.muted, 11); }
+});
+
+/* ===================== ⑦ 高温蠕变曲线 ===================== */
+function creepPar() { const f = (P.sig7 / 50) ** P.nn7 * Math.exp(48100 * (1 / 1500 - 1 / P.T7)), tr = 0.03 / (3e-4 * f); return { B: 3e-4 * f, tr, t3: 0.6 * tr, f }; }
+function creepEps(t, p, n1) { const e0 = 0.002 * P.sig7 / 50, f = Math.sqrt(p.f), A = 0.0035 * f; let e = e0; e += n1 === 1 ? A * Math.log(1 + t / 2) : 3 * A * Math.cbrt(Math.max(t, 0) / 8) * 0.55; e += p.B * t; if (t > p.t3) e += 0.4 * 0.03 / 26 * (Math.exp((t - p.t3) / (0.12 * p.tr)) - 1); return e; }
+STEPS.push({ tab: ['⑦ 蠕变曲线', '四个阶段 · T、σ 的影响'], aT: '无机材料典型高温蠕变曲线(图 1.20)与温度、应力的影响(图 1.21)', aS: '实线 = 当前条件;灰虚线 = 参考条件(1500 K,50 MPa);o-a 瞬时弹性,a-b 减速,b-c 稳态,c-d 加速', bT: '稳态蠕变速率 ε̇ = Kσⁿ·exp(−Q/RT)', bS: '对数坐标下的斜率 n(应力指数)与 Arrhenius 斜率(激活能)',
+  ctl: [['sig7', '应力 σ / MPa', 20, 150, 1, v => v + ' MPa'], ['T7', '温度 T / K', 1300, 1700, 10, v => v + ' K'], ['nn7', '应力指数 n', 1, 5, 0.1, f1], ['n7', '第一阶段指数 n′', 0, 1, 1, v => v ? 'n′ = 1:ε = A ln t(低温)' : 'n′ = 2/3:ε ∝ t^{1/3}(高温)']],
+  lesson() { const p = creepPar(); return `<h3>⑦ 高温蠕变曲线(1.5.2)</h3>
+<p>无机材料常温蠕变极不明显;高温下承受恒定荷载时,变形量随承载时间逐渐增大——${T('蠕变')}。典型曲线分四个区域:</p>
+<div class="chain"><div><b>0a</b> 瞬时弹性形变(超过弹性极限含一部分塑性),与时间无关。</div>
+<div><b>ab 第一阶段(蠕变减速)</b>:应变速率随时间递减,ε̇ = A t^{−n′}(式 1.41)。较低温度 n′ = 1,积分得 ε = A ln t;较高温度 n′ = 2/3,ε ∝ t^{1/3}(这就是积分 ∫t^{−2/3}dt = 3t^{1/3})。</div>
+<div><b>bc 第二阶段(${T('稳态蠕变')})</b>:ε̇ = B 几乎不变。B = Kσⁿ,n 是${T('应力指数')}(陶瓷一般 0.8–5)。</div>
+<div><b>cd 第三阶段(加速蠕变)</b>:蠕变速率随时间增大,曲线变陡,最后断裂(d 点)——${T('蠕变断裂')}。</div></div>
+<p>温度或应力低时稳态阶段延长;增大应力或升温时稳态阶段缩短,甚至不出现(图 1.21)。拖滑块验证:本页用 ε̇ = Kσⁿexp(−Q/RT)(Q = 400 kJ/mol)驱动稳态段,并取稳态段结束于约 0.6 t_r(t_r 为断裂时间)。</p>
+<div class="eq">当前稳态速率 B = ${p.B.toExponential(2)} h⁻¹(相对参考条件 ×${f2(p.f)}),预计断裂时间 t_r ≈ ${f1(p.tr)} h
+蠕变曲线测定的主要内容:应变–时间曲线 → 极限变形、稳态阶段的 n、稳态速率 ε̇、给定应力下一定时间后的应变</div>`; },
+  drawA(o) { const g = o.g, W = o.w, H = o.h, p = creepPar(), pr = (() => { const s = P.sig7, T = P.T7; P.sig7 = 50; P.T7 = 1500; const q = creepPar(); P.sig7 = s; P.T7 = T; return q; })(), ax = axes(g, W, H, { x0: 0, x1: 400, y0: 0, y1: 0.08, xl: '时间 t / h', yl: '应变 ε' });
+    const refE = t => { const s = P.sig7, T = P.T7; P.sig7 = 50; P.T7 = 1500; const e = creepEps(t, pr, P.n7); P.sig7 = s; P.T7 = T; return Math.min(e, 0.08); };
+    curve(g, t => t <= pr.tr ? refE(t) : NaN, 0, 400, ax.X, ax.Y, alpha(C.muted, 0.7), 1.6, [5, 4], 300);
+    const tend = Math.min(400, p.tr); curve(g, t => creepEps(t, p, P.n7), 0, tend, ax.X, ax.Y, C.accent, 3, [], 400);
+    const ef = creepEps(tend, p, P.n7); dot(g, ax.X(tend), ax.Y(Math.min(0.08, ef)), 6, C.gap); txt(g, 'd 断裂', ax.X(tend) + 8, ax.Y(Math.min(0.08, ef)) - 8, C.gap, 12, 'left', 'middle', 700);
+    const pts = [['a', 0], ['b', Math.min(tend, 30)], ['c', p.t3], ['d', tend]]; pts.forEach(([n, t]) => { dot(g, ax.X(t), ax.Y(Math.min(0.08, creepEps(t, p, P.n7))), 4, C.c2); txt(g, n, ax.X(t) - 6, ax.Y(Math.min(0.08, creepEps(t, p, P.n7))) + 14, C.c2, 12, 'center', 'middle', 700); });
+    txt(g, 'o–a 瞬时弹性', ax.X(4), ax.Y(0.0025) - 14, C.muted, 11, 'left'); },
+  drawB(o) { const g = o.g, W = o.w, H = o.h, hw = W / 2, base = (s, T) => 3e-4 * (s / 50) ** P.nn7 * Math.exp(48100 * (1 / 1500 - 1 / T));
+    g.save(); let ax = axes(g, hw, H, { x0: Math.log10(20), x1: Math.log10(150), y0: -6, y1: -1, xl: 'lg σ', yl: 'lg ε̇ / h⁻¹', L: 42 });
+    curve(g, x => Math.log10(base(10 ** x, P.T7)), Math.log10(20), Math.log10(150), ax.X, ax.Y, C.accent, 2.6); dot(g, ax.X(Math.log10(P.sig7)), ax.Y(Math.log10(base(P.sig7, P.T7))), 5, C.gap); txt(g, `斜率 n = ${f1(P.nn7)}`, ax.X(Math.log10(25)), ax.Y(-5.5), C.accent, 12, 'left', 'middle', 700); g.restore();
+    g.save(); g.translate(hw, 0); ax = axes(g, W - hw, H, { x0: 5.7, x1: 7.7, y0: -6, y1: -1, xl: '10⁴/T', yl: 'lg ε̇', L: 42 });
+    curve(g, x => Math.log10(base(P.sig7, 1e4 / x)), 5.9, 7.6, ax.X, ax.Y, C.c2, 2.6); dot(g, ax.X(1e4 / P.T7), ax.Y(Math.log10(base(P.sig7, P.T7))), 5, C.gap); txt(g, '斜率 = −Q/(2.303R)', ax.X(6.0), ax.Y(-5.5), C.c2, 12, 'left', 'middle', 700); g.restore(); }
+});
+
+/* ===================== ⑧ 蠕变机理 ===================== */
+const MECH = [['晶格(位错)蠕变', 0, 3.5, 'Q_l', C => C.accent], ['Nabarro–Herring', 2, 1, 'Q_l', C => C.c2], ['Coble', 3, 1, 'Q_gb', C => C.c3], ['晶界相黏滞滑移', 1, 1, 'Q_gb', C => C.gap]];
+function rateM(i, d, s, T) { const kT = KB * T, [, p, n, Q] = MECH[i], bd = 3e-4 / d, E = Q === 'Q_l' ? 2.5 : 1.6, sc = i === 3 ? 0.002 : 1; return 1e12 * Math.exp(-E / kT) * bd ** p * (s / 1e5) ** n * sc; }
+function dom() { return [0, 1, 2, 3].map(i => rateM(i, P.d8, P.s8, P.T8)); }
+STEPS.push({ tab: ['⑧ 蠕变机理', '晶粒尺寸 d、应力 σ 的指数'], aT: '稳态蠕变速率随晶粒尺寸 d 的变化(对数坐标)', aS: 'ε̇ ∝ d^{−p}:晶格蠕变与 d 无关;NH ∝ d⁻²;Coble ∝ d⁻³;黑线 = 各机理叠加', bT: '稳态蠕变速率随应力 σ 的变化(对数坐标)', bS: 'ε̇ ∝ σⁿ:晶格蠕变 n ≈ 3.5,扩散蠕变 n = 1',
+  ctl: [['T8', '温度 T / K', 1300, 1900, 10, v => v + ' K'], ['d8', '晶粒尺寸 d / μm', 0.2, 100, 0.1, v => f1(v) + ' μm'], ['s8', '应力 σ / MPa', 2, 300, 1, v => v + ' MPa']],
+  lesson() { const r = dom(), tot = r.reduce((a, b) => a + b, 0), k = r.indexOf(Math.max(...r)); return `<h3>⑧ 高温蠕变理论(1.5.3)</h3>
+<p>稳态蠕变速率与结构、性能、环境之间的通式(式 1.46):</p>
+<div class="eq">ε̇ = A (D G b / kT) (b/d)^p (σ/G)^n,D = D₀exp(−Q/RT)
+G 剪切模量,b 柏氏矢量,d 晶粒尺寸,p 晶粒尺寸指数,n ${T('应力指数')}</div>
+<p>不同材料、温度下机理不同,大致分<b>晶格蠕变</b>和<b>晶界蠕变</b>两大类(本页用相对值,Q_l = 2.5 eV 晶格扩散,Q_gb = 1.6 eV 晶界扩散,晶界扩散激活能较小):</p>
+<table class="ctab"><tr><th>机理</th><th>p</th><th>n</th><th>说明</th></tr>
+<tr><td>${T('晶格蠕变')}</td><td>0</td><td>3–4.5</td><td>位错滑移(10–1000 MPa)或点缺陷扩散;与晶粒尺寸无关;金属 n = 5,合金 n = 3</td></tr>
+<tr><td>${T('Nabarro-Herring 蠕变')}</td><td>2</td><td>1</td><td>晶格扩散 + 晶界滑移;ε̇ ∝ 晶粒表面积的倒数(d⁻²)</td></tr>
+<tr><td>${T('Coble 蠕变')}</td><td>3</td><td>1</td><td>晶界扩散(受拉 → 受压晶界的空位迁移);ε̇ ∝ d⁻³,与晶粒所占体积有关</td></tr>
+<tr><td>晶界相牛顿滑移</td><td>1</td><td>1</td><td>晶界相很少,蠕变主要靠晶界滑移,晶粒几乎不变形;流动与 d 成反比</td></tr>
+<tr><td>空洞(非牛顿晶界相)</td><td>—</td><td>≈ 2</td><td>三交晶界处孔洞长大、连通,属弹黏体变形</td></tr></table>
+<p>低熔点工业陶瓷晶界玻璃相多而厚,高温下以黏滞流动为主(把玻璃相当牛顿流体,n = 1);大多数高性能陶瓷和新型耐火材料以晶界滑移 + 扩散为主;低应力、高温走晶格扩散,低应力、中低温走晶界扩散;高应力(10–1000 MPa)走位错滑移。几种机理<b>并联</b>,哪个最快就由哪个主导,总速率约为各项之和。</p>
+<div class="eq">当前 T = ${P.T8} K,d = ${f1(P.d8)} μm,σ = ${P.s8} MPa:
+晶格 ${r[0].toExponential(1)},NH ${r[1].toExponential(1)},Coble ${r[2].toExponential(1)},晶界滑移 ${r[3].toExponential(1)} s⁻¹ → 主导机理:<b>${MECH[k][0]}</b>(总 ${tot.toExponential(1)} s⁻¹)</div>
+<p>读图结论:晶粒越细,扩散类机理(p ≥ 1)越占优势、蠕变越快,所以要抗蠕变要用粗晶(尖晶石 2–3 μm 比 1–3 mm 高 260 倍);单晶没有晶界,抗蠕变最好。</p>`; },
+  drawA(o) { const g = o.g, W = o.w, H = o.h, ax = axes(g, W, H, { x0: -0.7, x1: 2, y0: -16, y1: -2, xl: 'lg d / μm', yl: 'lg ε̇ / s⁻¹' });
+    MECH.forEach((m, i) => { const col = m[4](C); curve(g, x => Math.log10(rateM(i, 10 ** x, P.s8, P.T8)), -0.7, 2, ax.X, ax.Y, col, 2, [], 100); txt(g, `${m[0]}(d^−${m[1]})`, ax.X(2) - 4, ax.Y(Math.log10(rateM(i, 100, P.s8, P.T8))) - 8, col, 11.5, 'right', 'middle', 700); });
+    curve(g, x => Math.log10([0, 1, 2, 3].reduce((a, i) => a + rateM(i, 10 ** x, P.s8, P.T8), 0)), -0.7, 2, ax.X, ax.Y, C.ink, 3, [], 100); dot(g, ax.X(Math.log10(P.d8)), ax.Y(Math.log10(dom().reduce((a, b) => a + b, 0))), 6, C.gap); },
+  drawB(o) { const g = o.g, W = o.w, H = o.h, ax = axes(g, W, H, { x0: 0.3, x1: 2.5, y0: -16, y1: -2, xl: 'lg σ / MPa', yl: 'lg ε̇ / s⁻¹' });
+    MECH.forEach((m, i) => { const col = m[4](C); curve(g, x => Math.log10(rateM(i, P.d8, 10 ** x, P.T8)), 0.3, 2.5, ax.X, ax.Y, col, 2, [], 100); txt(g, `n = ${m[2]}`, ax.X(0.35), ax.Y(Math.log10(rateM(i, P.d8, 10 ** 0.35, P.T8))) - 8, col, 11.5, 'left', 'middle', 700); });
+    curve(g, x => Math.log10([0, 1, 2, 3].reduce((a, i) => a + rateM(i, P.d8, 10 ** x, P.T8), 0)), 0.3, 2.5, ax.X, ax.Y, C.ink, 3, [], 100); dot(g, ax.X(Math.log10(P.s8)), ax.Y(Math.log10(dom().reduce((a, b) => a + b, 0))), 6, C.gap); }
+});
+
+/* ===================== ⑨ 影响蠕变的因素 ===================== */
+const T14 = [['Al₂O₃', 0.13], ['BeO', 30], ['MgO(注浆)', 33], ['MgO(等静压)', 33], ['MgAl₂O₄ 2–3 μm', 26.3], ['MgAl₂O₄ 1–3 mm', 0.1]];
+const F9 = ['温度', '应力', '气孔', '晶粒尺寸与玻璃相润湿', '组成与键型'];
+STEPS.push({ tab: ['⑨ 影响蠕变的因素', '温度 · 应力 · 显微结构'], aT: '', aS: '', bT: '稳态蠕变速率比较(表 1.4:1300 ℃,12.4 MPa)', bS: '对数坐标,单位 10⁻⁵ h⁻¹;晶粒尺寸 2–3 μm 与 1–3 mm 的尖晶石差 260 倍',
+  ctl: [['sel9', '因素', 0, 4, 1, v => F9[v]], ['tp', '气孔率 / 润湿角参数', 0, 0.5, 0.01, f2]],
+  lesson() { return `<h3>⑨ 影响蠕变的因素(1.5.4–1.5.5)</h3>
+<div class="chain"><div><b>温度</b>:升温使位错运动和晶界滑移加快、扩散系数增大,稳态蠕变速率增大(图 1.22,SiAlON 与 Si₃N₄)。lg ε̇–1/T 的斜率给出激活能 Q。</div>
+<div><b>应力</b>:稳态速率随应力增大(ε̇ ∝ σⁿ)。单纯压应力一般不形成蠕变,只有剪应力才能引起滑移、扩散。</div>
+<div><b>气孔</b>:气孔率增大 ε̇ 增大(图 1.23)——气孔减小了抵抗蠕变的有效截面积;晶界黏性流动起主要作用时,气孔的空余体积还能容纳晶粒的形变。</div>
+<div><b>晶粒尺寸</b>:晶粒越小蠕变越快(晶界占比大,晶界扩散与流动贡献大)。2–3 μm 的 MgAl₂O₄ ε̇ = 26.3×10⁻⁵ h⁻¹,1–3 mm 的只有 0.1×10⁻⁵ h⁻¹。单晶没有晶界,抗蠕变比多晶好。</div>
+<div><b>玻璃相</b>:温度升高玻璃相黏度降低,ε̇ 增大,非晶态比晶态大得多。关键还有${T('润湿')}程度:玻璃相<b>不润湿</b>晶相(图 1.24a),晶界处是晶粒与晶粒结合,抗蠕变好;<b>完全润湿</b>(1.24b),玻璃相穿入晶界将晶粒包围,抗蠕变最弱。办法:控制烧成温度改变玻璃相组成降低润湿性,或调整组成改变玻璃相黏度,如 MgO 中加 Cr₂O₃ 制成镁砖,降低润湿性,抗蠕变得到改善。</div>
+<div><b>组成与晶体结构</b>:即使成分相同,单独存在与形成化合物蠕变行为也不同(Al₂O₃ 和 SiO₂ 形成莫来石 3Al₂O₃·2SiO₂ 后不同)。共价键程度增加,扩散及位错运动降低,所以碳化物、硼化物等抗蠕变好。</div></div>`; },
+  drawA(o) { const g = o.g, W = o.w, H = o.h, v = P.sel9; this.aT = '影响因素:' + F9[v]; $('aTitle').textContent = this.aT; $('aSub').textContent = '';
+    if (v === 0) { const ax = axes(g, W, H, { x0: 5.7, x1: 7.2, y0: -2, y1: 2, xl: '10⁴/T(1/K)', yl: 'lg ε̇(相对)' }); [[3.2, C.accent, 'Si₃N₄(Q 大)'], [2.2, C.c2, 'SiAlON(Q 小)']].forEach(([Q, col, n]) => { curve(g, x => 1.5 - Q * (x - 5.7) * 1.1, 5.7, 7.2, ax.X, ax.Y, col, 2.6); txt(g, n, ax.X(7.15), ax.Y(1.5 - Q * 1.45 * 1.1) - 10, col, 12, 'right', 'middle', 700); }); txt(g, '温度升高 ←', ax.X(5.75), ax.Y(-1.7), C.muted, 12, 'left'); }
+    else if (v === 1) { const ax = axes(g, W, H, { x0: 0.5, x1: 2.3, y0: -6, y1: 0, xl: 'lg σ / MPa', yl: 'lg ε̇' }); [[1, C.c2, 'n = 1(扩散 / 牛顿晶界相)'], [2, C.c3, 'n ≈ 2(空洞)'], [3.5, C.accent, 'n = 3–4.5(晶格位错)']].forEach(([n, col, lb]) => { curve(g, x => -5.7 + n * (x - 0.5) * 0.9, 0.5, 2.3, ax.X, ax.Y, col, 2.4); txt(g, lb, ax.X(2.25), ax.Y(-5.7 + n * 1.8 * 0.9) - 6, col, 11.5, 'right', 'middle', 700); }); }
+    else if (v === 2) { const ax = axes(g, W, H, { x0: 0, x1: 0.5, y0: 0, y1: 9, xl: '气孔体积分数', yl: '稳态蠕变速率(相对,1 MPa 下)' }); curve(g, p => 1 + 70 * p * p + 10 * p, 0, 0.5, ax.X, ax.Y, C.accent, 2.6); dot(g, ax.X(P.tp), ax.Y(1 + 70 * P.tp * P.tp + 10 * P.tp), 6, C.gap); txt(g, '有效截面积减小 + 容纳晶粒形变', ax.X(0.02), ax.Y(8.4), C.muted, 12, 'left'); }
+    else if (v === 3) { const hw = W / 2, th = P.tp / 0.5 * 80 * PI / 180, cy = H * 0.5, R = Math.min(hw * 0.28, H * 0.28);
+      [[hw * 0.5, 0, '不润湿(图 1.24a):晶粒–晶粒结合,抗蠕变好'], [hw * 1.5, 1, '完全润湿(图 1.24b):玻璃相穿入晶界,最弱']].forEach(([cx, k, n]) => { txt(g, n, cx, 16, k ? C.gap : C.c2, 12.5, 'center', 'middle', 700);
+        [[-1, -1], [1, -1], [0, 1]].forEach(([i, j], q) => { const x = cx + i * R * 0.85, y = cy + j * R * 0.55; g.fillStyle = alpha(C.c2, 0.28); g.beginPath(); g.ellipse(x, y, R * 0.95, R * 0.75, 0, 0, TAU); g.fill(); g.strokeStyle = C.c2; g.lineWidth = 1.5; g.stroke(); });
+        if (k) { g.strokeStyle = alpha(C.gap, 0.8); g.lineWidth = 7; g.beginPath(); g.moveTo(cx - R * 0.85, cy - R * 0.55); g.lineTo(cx + R * 0.85, cy - R * 0.55); g.moveTo(cx - R * 0.85, cy - R * 0.55); g.lineTo(cx, cy + R * 0.55); g.moveTo(cx + R * 0.85, cy - R * 0.55); g.lineTo(cx, cy + R * 0.55); g.stroke(); dot(g, cx, cy, 7, C.gap); } else dot(g, cx, cy, 4, alpha(C.gap, 0.7)); }); }
+    else { const items = [['共价键强(SiC、B₄C 等)', 0.9, C.accent], ['离子键氧化物', 0.5, C.c2], ['含玻璃相的耐火砖', 0.15, C.gap], ['石英玻璃(非晶)', 0.05, C.muted]]; items.forEach(([n, f, col], i) => { const y = 50 + i * (H - 70) / 4; txt(g, n, 20, y, C.ink, 13, 'left', 'middle', 700); g.fillStyle = alpha(col, 0.7); g.fillRect(260, y - 12, (W - 300) * f, 24); txt(g, '抗蠕变能力', 260 + (W - 300) * f + 6, y, col, 12, 'left'); }); } },
+  drawB(o) { const g = o.g, W = o.w, H = o.h, ax = axes(g, W, H, { x0: 0, x1: T14.length, y0: -1.5, y1: 2, xl: '', yl: 'lg(ε̇ / 10⁻⁵ h⁻¹)' });
+    T14.forEach(([n, v], i) => { const x = ax.X(i + 0.5), y = Math.log10(v), col = i >= 4 ? C.accent : C.c2; g.fillStyle = alpha(col, 0.75); g.fillRect(x - 18, Math.min(ax.Y(y), ax.Y(0)), 36, Math.abs(ax.Y(y) - ax.Y(0))); txt(g, v + '', x, y >= 0 ? ax.Y(y) - 9 : ax.Y(y) + 11, C.ink, 11.5, 'center', 'middle', 700); txt(g, n, x, H - 8, C.ink, 10.5, 'center', 'bottom', 600); }); }
+});
+
+/* ===================== ⑩ 超塑性 ===================== */
+const NCK = {};
+function necking(m, dRel, N = 40, cap = 8) { const key = m.toFixed(3); if (NCK[key]) return NCK[key]; const A = Array(N).fill(1); A[Math.floor(N / 2)] = 0.99; A[Math.floor(N / 2) + 1] = 0.995; const snaps = [{ eps: 0, A: A.slice() }]; let eps = 0, fail = false, steps = 0;
+  while (steps++ < 8000) { const wsum = A.reduce((s, a) => s + Math.pow(a, -1 / m), 0) / N, F = Math.pow(0.01 / wsum, m); for (let i = 0; i < N; i++) A[i] *= Math.exp(-Math.pow(F / A[i], 1 / m));
+    const mean = A.reduce((a, b) => a + b, 0) / N; eps = 1 / mean - 1; if (steps % 2 === 0) snaps.push({ eps, A: A.slice() }); if (Math.min(...A) / mean < 0.5) { fail = true; break; } if (eps >= cap) break; }
+  snaps.push({ eps, A: A.slice() }); return NCK[key] = { eps, fail, snaps }; }
+STEPS.push({ tab: ['⑩ 超塑性', 'm = 1/n · 颈缩'], aT: '恒速率拉伸一根带微小缺陷(截面 −1%)的试棒', aS: '试棒轮廓(放大纵向);m 越小颈缩越快,m 越大变形越均匀', bT: '断裂伸长与应变速率敏感指数 m', bS: '计算:恒体积、恒端点速度;当最小截面 < 平均截面的一半视为颈缩失效',
+  ctl: [['m10', '应变速率敏感指数 m', 0.05, 1, 0.01, f2], ['d10', '晶粒尺寸 d / μm', 0.3, 3, 0.1, f1]],
+  btn: [['重新拉伸', () => { P.go10 = 0; }]],
+  lesson() { const r = necking(P.m10, 1), Dp = P.d10; return `<h3>⑩ 无机材料的超塑性(1.6)</h3>
+<p>晶粒非常细小的无机材料在较高温度、缓慢增大的荷载下,永久形变能力会大幅度提高,远超常规变形极限,称为${T('超塑性')}。按机制分两大类:</p>
+<div class="chain"><div><b>相变超塑性</b>:结构相变导致永久性的各向异性尺寸变化。前提:相变中因体积变化存在较大内应力,且相变温度相对较高(通常为熔点的 75% 以上)。ZrO₂、Bi₂O₃ 属此类。</div>
+<div><b>微颗粒超塑性</b>:强烈依赖晶粒尺寸和形状。两类:① 液相黏性流动引起,可用牛顿流体描述;② 晶界滑移引起,非牛顿流动,本质是晶界滑移——大多数无机材料属于这一类。</div></div>
+<p>变形行为(式 1.53):</p>
+<div class="eq">ε̇ = A (D₀ exp(−Q/RT)) (G b / kT) (b/d)^p (σ/G)^n  ⇔  σ = K ε̇^m,m = 1/n(式 1.54)</div>
+<p>m 称${T('应变速率敏感指数')},描述应力与应变速率的关系,是区分先进无机材料超塑性与传统无机材料高温形变的标志。</p>
+<h3>为什么 m 大就不颈缩</h3>
+<p>设试棒各截面的力相同 F,恒体积(面积 A、长度 l 的乘积不变)。截面 i 的真应力 σᵢ = F/Aᵢ,应变速率 ε̇ᵢ = (σᵢ/K)^{1/m} = (F/KAᵢ)^{1/m}。截面最小处 σ 大、ε̇ 大、更快变细(正反馈)。m 越小(1/m 越大),这个正反馈越强——颈缩迅速失稳;m → 1(牛顿流体),ε̇ ∝ σ,面积差只是按比例保持,不会放大,伸长可以很大。本页对 40 段试棒做数值模拟,并保证两端速度恒定。</p>
+<div class="eq">当前 m = ${f2(P.m10)}(n = ${f1(1 / P.m10)}):断裂/颈缩时伸长 ε ≈ ${r.eps >= 7.9 ? '> 800%(未颈缩,达到计算上限)' : (r.eps * 100).toFixed(0) + '%(' + (r.fail ? '颈缩失效' : '未颈缩') + ')'}</div>
+<h3>晶粒尺寸的作用</h3>
+<p>细晶是实现超塑性的先决条件(图 1.25,Y-TZP,1450 ℃ 压缩):晶粒小的材料只要很小应力就能大变形;晶粒增大,抗变形能力增强,断裂点变形量显著减小。由式 (1.53) 在恒速率下 σ ∝ ε̇^m d^{pm}:d 越大流动应力越高。已有报道无机材料断裂前最大伸长可达 800%。超塑性可以用于热锻等手段调整、优化结构,为新型结构材料开辟新途径;目前研究刚起步。</p>
+<div class="eq">当前 d = ${f1(Dp)} μm:相对流动应力 σ/σ₀ ∝ d^{pm}(取 p = 2)= ${f2(Math.pow(Dp / 1, 2 * P.m10))}</div>`; },
+  tick(dt) { P.go10 = Math.min(1, (P.go10 || 0) + dt * 0.18); },
+  drawA(o) { const g = o.g, W = o.w, H = o.h, r = necking(P.m10, 1), sn = r.snaps[Math.floor(clamp(P.go10, 0, 1) * (r.snaps.length - 1))], A = sn.A, n = A.length, x0 = 50, Lb = W - 150, mean = A.reduce((a, b) => a + b, 0) / n;
+    const len = Lb * (1 + sn.eps) / (1 + Math.max(r.eps, 0.5)) * 0.95 + Lb * 0.05, seg = len / n, pa = [], pb = [];
+    A.forEach((a, i) => { const hh = H * 0.16 * a / mean * Math.sqrt(1 / (1 + sn.eps)) * 1.0 + 3; pa.push([x0 + seg * (i + 0.5), H * 0.45 - hh]); pb.push([x0 + seg * (i + 0.5), H * 0.45 + hh]); });
+    poly(g, pa.concat(pb.reverse()), C.accent, 2, true, alpha(C.accent, 0.2)); ln(g, x0, H * 0.45, x0 + len, H * 0.45, alpha(C.muted, 0.6), 1, [4, 3]);
+    arrow(g, x0 - 6, H * 0.45, x0 - 36, H * 0.45, C.gap, 2.4); arrow(g, x0 + len + 6, H * 0.45, x0 + len + 36, H * 0.45, C.gap, 2.4);
+    txt(g, `伸长 ε = ${(sn.eps * 100).toFixed(0)}%   最小截面 / 平均截面 = ${f2(Math.min(...A) / mean)}`, W / 2, H * 0.82, C.ink, 13, 'center', 'middle', 700); if (P.go10 >= 1 && r.fail) pill(g, '颈缩失效', W / 2, H * 0.1, C.gap, 'center', 14); },
+  drawB(o) { const g = o.g, W = o.w, H = o.h, ax = axes(g, W, H, { x0: 0, x1: 1, y0: 0, y1: 8.5, xl: '应变速率敏感指数 m', yl: '颈缩前伸长 ε(8 = 800%)' });
+    if (!this.cache) { this.cache = []; for (let m = 0.05; m <= 1.001; m += 0.05) this.cache.push([m, necking(m, 1).eps]); }
+    poly(g, this.cache.map(([m, e]) => [ax.X(m), ax.Y(e)]), C.accent, 2.6); this.cache.forEach(([m, e]) => dot(g, ax.X(m), ax.Y(e), 3, C.accent));
+    ln(g, ax.X(0), ax.Y(8), ax.X(1), ax.Y(8), C.muted, 1, [4, 3]); txt(g, '800%(文献最大值)', ax.X(0.02), ax.Y(8) - 8, C.muted, 11, 'left');
+    const e = necking(P.m10, 1).eps; dot(g, ax.X(P.m10), ax.Y(e), 6, C.gap); txt(g, '陶瓷常规 m ≈ 0.2–0.5(n = 2–5);超塑性需 m 较大', ax.X(0.98), ax.Y(0.8), C.muted, 11.5, 'right'); }
+});
+
+/* ================= 框架 ================= */
+let cur = 0;
+$('tabs').innerHTML = STEPS.map((s, i) => `<button class="tab" data-s="${i}" aria-pressed="${i === 0}">${s.tab[0]}<small>${s.tab[1]}</small></button>`).join('');
+$('tabs').addEventListener('click', e => { const b = e.target.closest('[data-s]'); if (b) setStep(+b.dataset.s); });
+function setStep(i) {
+  cur = i; const s = STEPS[i];
+  document.querySelectorAll('.tab').forEach(b => b.setAttribute('aria-pressed', String(+b.dataset.s === i)));
+  $('aTitle').textContent = s.aT; $('aSub').textContent = s.aS; $('bTitle').textContent = s.bT; $('bSub').textContent = s.bS;
+  if (typeof refreshLesson === 'function') refreshLesson(); else $('lesson').innerHTML = s.lesson(); if (typeof buildOps === 'function') buildOps(); if (s.enter) s.enter.call(s);
+  $('ctl').innerHTML = (s.ctl || []).map(([k, l, mn, mx, st]) => `<div class="field"><label for="c_${k}">${l}</label><output id="o_${k}"></output><input id="c_${k}" data-k="${k}" type="range" min="${mn}" max="${mx}" step="${st}"></div>`).join('');
+  $('btns').innerHTML = (s.btn || []).map(([l], j) => `<button class="btn" data-b="${j}">${l}</button>`).join('');
+  $('read').hidden = true;
+  syncCtl();
+}
+$('ctl').addEventListener('input', e => { const k = e.target.dataset.k; if (!k) return; P[k] = +e.target.value; if (k === 'a' || k === 'xi') getJ(); P.wanAuto = false; P.siAuto = false; if (k === 'pathS') P.playing = false; syncCtl(); });
+$('btns').addEventListener('click', e => { const b = e.target.closest('[data-b]'); if (!b) return; STEPS[cur].btn[+b.dataset.b][1](); });
+function syncCtl(quiet) { (STEPS[cur].ctl || []).forEach(([k, , , , , f]) => { const el = $('c_' + k); if (!el) return; if (!quiet || document.activeElement !== el) el.value = P[k]; $('o_' + k).textContent = f(P[k]); }); }
+$('cvA').addEventListener('click', e => { const s = STEPS[cur]; if (!s.click) return; const r = e.currentTarget.getBoundingClientRect(); s.click.call(s, e.clientX - r.left, e.clientY - r.top); });
+
+{ const c = $('cvA'); let dn = false;
+  const at = e => { const r = c.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; };
+  c.addEventListener('pointerdown', e => { const s = STEPS[cur]; if (!s.drag) return; dn = true; c.setPointerCapture(e.pointerId); s.drag.call(s, ...at(e)); });
+  c.addEventListener('pointermove', e => { const s = STEPS[cur]; c.style.cursor = s.drag ? 'crosshair' : 'default'; if (dn && s.drag) s.drag.call(s, ...at(e)); });
+  c.addEventListener('pointerup', () => dn = false); c.addEventListener('pointercancel', () => dn = false); }
+let last = performance.now();
+function frame(now) {
+  const dt = Math.min(0.1, Math.max(0, (now - last) / 1000)); last = now; P.t += dt;
+  const s = STEPS[cur]; if (s.tick) s.tick.call(s, dt);
+  if (cvs.cvA.w) s.drawA.call(s, begin('cvA')); if (cvs.cvB.w) s.drawB.call(s, begin('cvB'));
+  requestAnimationFrame(frame);
+}
+const themeRefresh = () => readColors();
+matchMedia('(prefers-color-scheme: dark)').addEventListener('change', themeRefresh);
+new MutationObserver(themeRefresh).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
+readColors(); setStep(0); requestAnimationFrame(frame);
+
+var refreshLesson = function () { $('lesson').innerHTML = STEPS[cur].lesson(); };
+$('ctl').addEventListener('input', e => { if (e.target.dataset.k) refreshLesson(); });
+window.sim = { P, STEPS, setStep, VFT, invVFT, etaOf, necking, tpeak, cmod, sls, creepPar, dom };
+})();
+</script>
+
+</body>
+</html>
